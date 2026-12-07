@@ -2,8 +2,10 @@
 // Routes look like #/semaine, #/seance/proprio?t=..., #/douleurs/nouvelle.
 
 import * as store from './storage.js';
-import { todayISO } from './dates.js';
+import { todayISO, mondayOf } from './dates.js';
 import { closePastDays } from './adapt.js';
+import { planWeek } from './planner.js';
+import { esc, toast } from './ui.js';
 import { renderWeek } from './views/week.js';
 import { renderSettings } from './views/settings.js';
 import { renderLibrary } from './views/library.js';
@@ -22,6 +24,12 @@ const routes = {
   reglages: renderSettings,
 };
 const DEFAULT_ROUTE = 'jour';
+
+// Title shown in the top bar for each screen.
+const TITLES = {
+  jour: "Aujourd'hui", semaine: 'Semaine', seances: 'Séances', seance: 'Séance',
+  suivi: 'Suivi', douleurs: 'Douleurs', reglages: 'Réglages',
+};
 
 const main = document.getElementById('view');
 let cleanup = null;
@@ -42,9 +50,61 @@ export function route() {
   main.replaceChildren(el);
   cleanup = render(el, { arg, query, refresh: route }) || null;
 
-  document.querySelectorAll('.tabbar a').forEach((a) => {
+  document.getElementById('page-title').textContent = TITLES[name] || TITLES[DEFAULT_ROUTE];
+  document.querySelectorAll('[data-route]').forEach((a) => {
     a.toggleAttribute('aria-current', a.dataset.route === name || (name === 'seance' && a.dataset.route === 'seances'));
   });
+  updateBadge();
+}
+
+/** Number of tasks still to do today, shown on the "Jour" tab (like an unread count). */
+function updateBadge() {
+  const date = todayISO();
+  const day = planWeek(mondayOf(date), store.get()).find((d) => d.date === date);
+  const left = day.tasks.filter((t) => t.status === 'todo' && t.type !== 'rest').length;
+  const tab = document.querySelector('.tabbar [data-route="jour"]');
+  tab.querySelector('.badge')?.remove();
+  if (left) tab.insertAdjacentHTML('beforeend', `<span class="badge" aria-label="${left} à faire">${left}</span>`);
+}
+
+/** The "+" button: the most frequent entries, one tap away from any screen. */
+function openQuickAdd() {
+  const glass = store.get().settings.water.glassMl;
+  const actions = [
+    ['#/douleurs/nouvelle', 'Noter une douleur'],
+    ['water', `Boire un verre (+${glass} ml)`],
+    ['#/jour?v=bilan', 'Faire mon bilan du soir'],
+    ['#/suivi', 'Noter ma pesée'],
+    ['#/seances', 'Lancer une séance'],
+  ];
+  const dialog = document.createElement('dialog');
+  dialog.className = 'sheet';
+  dialog.innerHTML = `
+    <h2>Ajouter</h2>
+    <div class="sheet-list">${actions.map(([target, label]) => `
+      <button type="button" class="sheet-item" data-target="${esc(target)}">${esc(label)}</button>`).join('')}
+    </div>
+    <button type="button" class="btn ghost wide" data-cancel>Fermer</button>`;
+  const close = () => { dialog.close(); dialog.remove(); };
+  dialog.addEventListener('click', (e) => {
+    const item = e.target.closest('[data-target]');
+    if (item?.dataset.target === 'water') {
+      store.update(() => {
+        const d = store.day(todayISO());
+        d.waterMl = (d.waterMl || 0) + glass;
+      });
+      toast(`+${glass} ml`);
+      close();
+      route();
+    } else if (item) {
+      close();
+      location.hash = item.dataset.target;
+    } else if (e.target.closest('[data-cancel]') || e.target === dialog) {
+      close();
+    }
+  });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 /**
@@ -77,6 +137,7 @@ async function start() {
   store.save();
   store.requestPersistence();
   window.addEventListener('hashchange', route);
+  document.querySelector('[data-quick-add]').addEventListener('click', openQuickAdd);
   if (closePastDays(store.get(), todayISO())) store.save();
   route();
   watchDayChange();

@@ -24,7 +24,7 @@ export function renderLibrary(el) {
   const groups = [...new Set(data.circuits.map((c) => c.group))];
 
   el.innerHTML = `
-    <h1>Séances</h1>
+
     <p class="muted">Sans salle ni poids : un tapis, un élastique, le jardin ou le parc.
       Repos indiqué entre chaque série.</p>
     ${groups.map((group) => `

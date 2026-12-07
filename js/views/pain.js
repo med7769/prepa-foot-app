@@ -92,7 +92,7 @@ function renderList(el, refresh) {
     .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
 
   el.innerHTML = `
-    <h1>Douleurs</h1>
+
     <a class="btn big" href="#/douleurs/nouvelle">Noter une douleur</a>
     ${alerts.map((a) => `
       <div class="alert">

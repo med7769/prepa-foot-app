@@ -108,7 +108,7 @@ export function renderTracking(el, { query, refresh }) {
   const today = todayISO();
 
   el.innerHTML = `
-    <h1>Suivi</h1>
+
     ${recapSection(data, mondayOf(query.get('w') || today), today)}
     ${eveningCharts(data, today)}
     ${weightSection(data, today)}

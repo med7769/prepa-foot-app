@@ -113,7 +113,7 @@ export function renderSettings(el, { refresh }) {
   const data = store.get();
 
   el.innerHTML = `
-    <h1>Réglages</h1>
+
     <p class="muted">Tout est enregistré sur cet appareil uniquement.</p>
     ${SECTIONS.map(([title, fields]) => `
       <section class="settings-group"><h2>${title}</h2>${fields.map((f) => field(f, data)).join('')}</section>`).join('')}

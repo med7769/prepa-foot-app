@@ -23,7 +23,7 @@ function timeInput(slot, value) {
     <input type="time" data-time="${slot}" value="${esc(value)}"></label>`;
 }
 
-function dayBlock(day, weekStart, isToday) {
+function dayBlock(day, weekStart, isToday, isOpen) {
   const info = [];
   for (const s of day.shifts) info.push(`Taff ${fmtTime(s.start)} à ${fmtTime(s.end)}`);
   if (day.transport) info.push(`Retour ${fmtTime(day.transport.home)}`);
@@ -36,21 +36,40 @@ function dayBlock(day, weekStart, isToday) {
       </select>
     </label>` : '';
 
+  const real = day.tasks.filter((t) => t.type !== 'rest');
+  const done = real.filter((t) => t.status === 'done').length;
+  const sport = day.tasks.find((t) => ['football', 'match'].includes(t.type));
+  const title = sport ? `${sport.label}${sport.time ? ` à ${fmtTime(sport.time)}` : ''}`
+    : real.length ? 'Jour sans foot' : DAY_TYPE_LABELS[day.dayType];
+
+  // A row like a team-app event: date block, title, one line of details.
+  // Tapping it opens the day (tasks, transport, Taff switch). Today is open by default.
   return `
-    <li class="day${isToday ? ' is-today' : ''}" id="d-${day.date}">
-      <div class="day-head">
-        <h2>${day.name} <span class="muted">${fmtDate(day.date, { day: 'numeric', month: 'short' })}</span></h2>
-        <span class="tag tag-${day.dayType}">${DAY_TYPE_LABELS[day.dayType]}</span>
-        ${day.work ? '<span class="tag tag-work">Taff</span>' : ''}
-      </div>
-      <p class="day-info">${info.join('. ')}.</p>
-      ${day.warnings.map((w) => `<p class="warning">${esc(w)}</p>`).join('')}
-      ${transportSelect}
-      <ul class="tasks">${day.tasks.map((t) => taskRow(t, day, weekStart)).join('')}</ul>
-      <label class="switch small"><input type="checkbox" role="switch" data-work="${day.key}" ${day.work ? 'checked' : ''}>
-        <span>Taff ce jour-là</span></label>
+    <li class="day-row is-${day.dayType}${isToday ? ' is-today' : ''}" id="d-${day.date}">
+      <details data-day="${day.date}" ${isOpen ? 'open' : ''}>
+        <summary>
+          <span class="date-block"><span>${fmtDate(day.date, { weekday: 'short' }).replace('.', '')}</span>
+            <strong class="num">${fmtDate(day.date, { day: 'numeric' })}</strong></span>
+          <span class="day-row-text">
+            <strong>${esc(title)}</strong>
+            <span class="muted">${esc(info.join(', '))}</span>
+            ${day.warnings.length ? `<span class="warning">${day.warnings.length} alerte${day.warnings.length > 1 ? 's' : ''}</span>` : ''}
+          </span>
+          <span class="day-row-count num${real.length && done === real.length ? ' is-done' : ''}">${real.length ? `${done}/${real.length}` : ''}</span>
+        </summary>
+        <div class="day-row-body">
+          ${day.warnings.map((w) => `<p class="warning">${esc(w)}</p>`).join('')}
+          ${transportSelect}
+          <ul class="tasks">${day.tasks.map((t) => taskRow(t, day, weekStart)).join('')}</ul>
+          <label class="switch small"><input type="checkbox" role="switch" data-work="${day.key}" ${day.work ? 'checked' : ''}>
+            <span>Taff ce jour-là</span></label>
+        </div>
+      </details>
     </li>`;
 }
+
+// Which days are unfolded, kept while the screen re-renders after a tick.
+const openDays = {};
 
 export function renderWeek(el, { query, refresh }) {
   const data = store.get();
@@ -64,23 +83,27 @@ export function renderWeek(el, { query, refresh }) {
 
   el.innerHTML = `
     <div class="week-nav">
-      <a class="btn small ghost" href="#/semaine?w=${addDays(weekStart, -7)}">Précédente</a>
-      <h1>Du ${fmtDate(weekStart, { day: 'numeric', month: 'short' })} au ${fmtDate(addDays(weekStart, 6), { day: 'numeric', month: 'short' })}</h1>
-      <a class="btn small ghost" href="#/semaine?w=${addDays(weekStart, 7)}">Suivante</a>
+      <a class="round" href="#/semaine?w=${addDays(weekStart, -7)}" aria-label="Semaine précédente"><svg class="icon"><use href="#i-prev"/></svg></a>
+      <div>
+        <h1>Du ${fmtDate(weekStart, { day: 'numeric', month: 'short' })} au ${fmtDate(addDays(weekStart, 6), { day: 'numeric', month: 'short' })}</h1>
+        <p class="muted">${progress.done} tâche${progress.done > 1 ? 's' : ''} faite${progress.done > 1 ? 's' : ''} sur ${progress.total}${progress.skipped ? `, ${progress.skipped} sautée${progress.skipped > 1 ? 's' : ''}` : ''}</p>
+      </div>
+      <a class="round" href="#/semaine?w=${addDays(weekStart, 7)}" aria-label="Semaine suivante"><svg class="icon"><use href="#i-next"/></svg></a>
     </div>
+    ${weekStart !== mondayOf(today) ? `<a class="btn small ghost back-today" href="#/semaine">Revenir à cette semaine</a>` : ''}
     ${toggles.stage ? '<p class="banner">Semaine de stage : le foot sera rare. Une séance sautée ne compte pas contre toi.</p>' : ''}
-    <p class="muted">${progress.done} tâche${progress.done > 1 ? "s" : ""} faite${progress.done > 1 ? "s" : ""} sur ${progress.total}${progress.skipped ? `, ${progress.skipped} sautées` : ''}.</p>
 
-    <div class="switches">
+    <details class="switches" data-day="switches" ${openDays.switches ? 'open' : ''}>
+      <summary>Matchs et entraînements de la semaine</summary>
       ${switchRow('u20Match', 'Match U20 samedi', toggles.u20Match)}
       ${toggles.u20Match ? timeInput('match-u20', times['match-u20'] || football['match-u20']?.start) : ''}
       ${switchRow('seniorsMatch', 'Convoqué en seniors dimanche', toggles.seniorsMatch)}
       ${toggles.seniorsMatch ? timeInput('match-seniors', times['match-seniors'] || football['match-seniors']?.start) : ''}
       ${switchRow('tuesdayTraining', 'Entraînement mardi', toggles.tuesdayTraining)}
-    </div>
+    </details>
 
     <ol class="days">
-      ${days.map((d) => dayBlock(d, weekStart, d.date === today)).join('')}
+      ${days.map((d) => dayBlock(d, weekStart, d.date === today, openDays[d.date] ?? d.date === today)).join('')}
     </ol>
     <section>
       <h2>Mettre la semaine dans le calendrier</h2>
@@ -94,6 +117,11 @@ export function renderWeek(el, { query, refresh }) {
   el.querySelector('[data-ics]').addEventListener('click', () => {
     downloadFile(`semaine-${weekStart}.ics`, buildWeekICS(days, data.settings), 'text/calendar');
   });
+
+  // 'toggle' does not bubble, so listen in the capture phase.
+  el.addEventListener('toggle', (e) => {
+    if (e.target.dataset.day) openDays[e.target.dataset.day] = e.target.open;
+  }, true);
 
   el.addEventListener('change', (e) => {
     const t = e.target;

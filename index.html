@@ -16,20 +16,43 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#/jour">Prépa foot</a>
-    <a class="topbar-link" href="#/reglages" data-route="reglages">Réglages</a>
-  </header>
+  <!-- Icons drawn once, reused with <use href="#i-..."> (no icon library needed). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-jour" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
+    <symbol id="i-semaine" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-seances" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M12 14v-4M10 3h4M12 3v4M18.5 6.5l1.5-1.5"/></symbol>
+    <symbol id="i-suivi" viewBox="0 0 24 24"><path d="M3 20h18M6 16v-4M11 16V6M16 16v-7"/></symbol>
+    <symbol id="i-douleurs" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></symbol>
+    <symbol id="i-reglages" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  </svg>
 
-  <main id="view"></main>
+  <div class="shell">
+    <!-- Mobile: floating bar at the bottom. PC: column on the left. -->
+    <nav class="tabbar" aria-label="Navigation principale">
+      <a class="brand" href="#/jour">Prépa foot</a>
+      <a href="#/jour" data-route="jour"><svg class="icon"><use href="#i-jour"/></svg><span>Jour</span></a>
+      <a href="#/semaine" data-route="semaine"><svg class="icon"><use href="#i-semaine"/></svg><span>Semaine</span></a>
+      <a href="#/seances" data-route="seances"><svg class="icon"><use href="#i-seances"/></svg><span>Séances</span></a>
+      <a href="#/suivi" data-route="suivi"><svg class="icon"><use href="#i-suivi"/></svg><span>Suivi</span></a>
+      <a href="#/douleurs" data-route="douleurs"><svg class="icon"><use href="#i-douleurs"/></svg><span>Douleurs</span></a>
+      <a class="side-only" href="#/reglages" data-route="reglages"><svg class="icon"><use href="#i-reglages"/></svg><span>Réglages</span></a>
+    </nav>
 
-  <nav class="tabbar" aria-label="Navigation principale">
-    <a href="#/jour" data-route="jour">Jour</a>
-    <a href="#/semaine" data-route="semaine">Semaine</a>
-    <a href="#/seances" data-route="seances">Séances</a>
-    <a href="#/suivi" data-route="suivi">Suivi</a>
-    <a href="#/douleurs" data-route="douleurs">Douleurs</a>
-  </nav>
+    <div class="content">
+      <header class="topbar">
+        <a class="round mobile-only" href="#/reglages" data-route="reglages" aria-label="Réglages">
+          <svg class="icon"><use href="#i-reglages"/></svg></a>
+        <h1 class="page-title" id="page-title">Prépa foot</h1>
+        <button class="round" type="button" data-quick-add aria-label="Ajouter rapidement">
+          <svg class="icon"><use href="#i-plus"/></svg></button>
+      </header>
+
+      <main id="view"></main>
+    </div>
+  </div>
 
   <script type="module" src="js/app.js"></script>
 </body>

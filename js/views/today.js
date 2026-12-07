@@ -13,18 +13,26 @@ function planFor(date, data) {
   return planWeek(mondayOf(date), data).find((d) => d.date === date);
 }
 
-function timeline(day, settings) {
+/** The day as a list of timed events (like an agenda): time on the left, what on the right. */
+function agenda(day, settings) {
   const sport = day.tasks.find((t) => ['football', 'match'].includes(t.type) && t.status !== 'skipped');
-  const rows = [['Lever', settings.sleep.wake]];
-  if (day.morningBus) rows.push(['Bus', day.morningBus]);
-  if (day.transport) rows.push(['Retour', day.transport.home]);
-  if (sport) rows.push([day.match ? 'Match' : 'Foot', sport.time]);
-  for (const s of day.shifts) rows.push(['Taff', s.start]);
-  rows.push(['Coucher', day.bedtime]);
-  rows.sort((a, b) => a[1].localeCompare(b[1])); // "HH:MM" strings sort in time order
-  return `<dl class="timeline">${rows.map(([label, time]) => `
-    <div><dt>${label}</dt><dd class="num">${fmtTime(time)}</dd></div>`).join('')}</dl>`;
+  const rows = [{ time: settings.sleep.wake, title: 'Lever' }];
+  if (day.morningBus) rows.push({ time: day.morningBus, title: 'Bus du matin' });
+  for (const s of day.shifts) rows.push({ time: s.start, title: 'Taff', sub: `jusqu'à ${fmtTime(s.end)}`, kind: 'work' });
+  if (day.transport) rows.push({ time: day.transport.home, title: 'Retour à la maison', sub: day.transport.label });
+  if (sport) {
+    rows.push({ time: sport.time, title: sport.label, sub: sport.end ? `jusqu'à ${fmtTime(sport.end)}` : '', kind: day.match ? 'match' : 'training' });
+  }
+  rows.push({ time: day.bedtime, title: 'Coucher', sub: day.matchTomorrow ? 'match demain' : '' });
+  rows.sort((a, b) => a.time.localeCompare(b.time)); // "HH:MM" strings sort in time order
+  return `<ol class="agenda">${rows.map((r) => `
+    <li class="agenda-row${r.kind ? ` is-${r.kind}` : ''}">
+      <span class="agenda-time num">${fmtTime(r.time)}</span>
+      <span class="agenda-what"><strong>${esc(r.title)}</strong>${r.sub ? `<span class="muted">${esc(r.sub)}</span>` : ''}</span>
+    </li>`).join('')}</ol>`;
 }
+
+const PANELS = [['programme', 'Programme'], ['routine', 'Routine'], ['bilan', 'Bilan']];
 
 function checkRow(item, checked) {
   return `
@@ -82,7 +90,7 @@ function weightReminder(data, date) {
     </form>`;
 }
 
-export function renderToday(el, { refresh }) {
+export function renderToday(el, { query, refresh }) {
   const data = store.get();
   const date = todayISO();
   const weekStart = mondayOf(date);
@@ -98,28 +106,44 @@ export function renderToday(el, { refresh }) {
   const items = checklistFor(day, data.settings);
   const groups = [...new Set(items.map((i) => i.group))];
 
+  // Counts shown on the segment buttons, like the unread count in a team app.
+  const tasksLeft = day.tasks.filter((t) => t.status === 'todo' && t.type !== 'rest').length;
+  const checksLeft = items.filter((i) => !log.checks?.[i.id]).length;
+  const counts = { programme: tasksLeft, routine: checksLeft, bilan: log.evening?.savedAt ? 0 : '' };
+  const active = PANELS.some(([id]) => id === query.get('v')) ? query.get('v') : 'programme';
+  const panel = (id, html) => `<div class="panel${id === active ? ' is-active' : ''}" data-panel="${id}">${html}</div>`;
+
   el.innerHTML = `
-    <h1>${fmtDate(date)}</h1>
-    <p class="day-summary"><span class="tag tag-${day.dayType}">${DAY_TYPE_LABELS[day.dayType]}</span>
-      ${esc(day.summary)}${day.work ? ' <span class="tag tag-work">Taff</span>' : ''}</p>
-    ${timeline(day, data.settings)}
-    ${day.warnings.map((w) => `<p class="warning">${esc(w)}</p>`).join('')}
-    ${painAlerts(data.logs.pains, date).map((a) => `<p class="warning">${esc(a.key)} : ${esc(a.reasons[0])}.
-      <a href="#/douleurs">Voir les douleurs</a></p>`).join('')}
-    ${day.adaptation.notes.length ? `<div class="banner adapt"><strong>Adapté selon ton bilan d'hier</strong>
-      ${day.adaptation.notes.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
-    ${eveningDue ? '<button class="btn ghost wide reminder" data-goto-bilan>Ton bilan du soir n\'est pas encore enregistré</button>' : ''}
-    ${day.key === 'mon' ? `<a class="btn ghost wide" href="#/suivi?w=${addDays(weekStart, -7)}">Récap de la semaine dernière</a>` : ''}
-    ${day.matchTomorrow ? '<p class="banner">Match demain : prépare ton sac ce soir et couche-toi tôt.</p>' : ''}
-    <a class="btn ghost wide pain-link" href="#/douleurs/nouvelle">Noter une douleur</a>
-    ${weightReminder(data, date)}
+    <div class="day-head-today">
+      <h1>${fmtDate(date)}</h1>
+      <p class="day-summary"><span class="tag tag-${day.dayType}">${DAY_TYPE_LABELS[day.dayType]}</span>
+        ${esc(day.summary)}${day.work ? ' <span class="tag tag-work">Taff</span>' : ''}</p>
+    </div>
 
-    <section>
-      <h2>À faire</h2>
-      ${day.tasks.length ? `<ul class="tasks">${day.tasks.map((t) => taskRow(t, day, weekStart)).join('')}</ul>`
-        : '<p class="muted">Rien de prévu.</p>'}
-    </section>
+    <nav class="segments" aria-label="Parties de la journée">
+      ${PANELS.map(([id, label]) => `<a href="#/jour?v=${id}" ${id === active ? 'aria-current="page"' : ''}>${label}${
+        counts[id] ? ` <span class="badge">${counts[id]}</span>` : ''}</a>`).join('')}
+    </nav>
 
+    <div class="panels">
+    ${panel('programme', `
+      ${day.warnings.map((w) => `<p class="warning">${esc(w)}</p>`).join('')}
+      ${painAlerts(data.logs.pains, date).map((a) => `<p class="warning">${esc(a.key)} : ${esc(a.reasons[0])}.
+        <a href="#/douleurs">Voir les douleurs</a></p>`).join('')}
+      ${eveningDue ? '<a class="btn ghost wide reminder" href="#/jour?v=bilan">Ton bilan du soir n\'est pas encore enregistré</a>' : ''}
+      ${agenda(day, data.settings)}
+      ${day.adaptation.notes.length ? `<div class="banner adapt"><strong>Adapté selon ton bilan d'hier</strong>
+        ${day.adaptation.notes.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
+      ${day.matchTomorrow ? '<p class="banner">Match demain : prépare ton sac ce soir et couche-toi tôt.</p>' : ''}
+      ${day.key === 'mon' ? `<a class="btn ghost wide" href="#/suivi?w=${addDays(weekStart, -7)}">Récap de la semaine dernière</a>` : ''}
+
+      <section>
+        <h2>À faire</h2>
+        ${day.tasks.length ? `<ul class="tasks">${day.tasks.map((t) => taskRow(t, day, weekStart)).join('')}</ul>`
+          : '<p class="muted">Rien de prévu.</p>'}
+      </section>`)}
+
+    ${panel('routine', `
     <section class="water">
       <h2>Eau</h2>
       <p><strong class="num">${fmtLitres(water)}</strong> sur ${fmtLitres(day.waterTargetMl)}
@@ -149,7 +173,9 @@ export function renderToday(el, { refresh }) {
       </div>
       <p class="muted">Objectif hier soir : ${fmtTime(yesterday.bedtime)}. Ce soir : ${fmtTime(day.bedtime)}${data.settings.sleep.notBefore ? `, pas avant ${fmtTime(data.settings.sleep.notBefore)}` : ''}.</p>
     </section>
+    ${weightReminder(data, date) ? `<section><h2>Pesée</h2>${weightReminder(data, date)}</section>` : ''}`)}
 
+    ${panel('bilan', `
     ${eveningSection(log.evening)}
 
     <section class="save-day">
@@ -157,7 +183,8 @@ export function renderToday(el, { refresh }) {
       <p class="muted save-status">${savedText(log.savedAt, 'Journée')}
         Tout ce que tu coches est déjà gardé au fur et à mesure ; ce bouton valide aussi ce qui est en cours de saisie.
         À minuit, la journée est enregistrée toute seule et l'appli passe au lendemain.</p>
-    </section>`;
+    </section>`)}
+    </div>`;
 
   /** Saves what is typed but not yet validated (time fields, note, weight). */
   function flushInputs() {
@@ -198,10 +225,6 @@ export function renderToday(el, { refresh }) {
       store.update(() => { store.day(date).savedAt = nowHHMM(); });
       toast(`Journée enregistrée à ${fmtTime(nowHHMM())}`);
       refresh();
-      return;
-    }
-    if (e.target.closest('[data-goto-bilan]')) {
-      el.querySelector('#bilan').scrollIntoView({ behavior: 'smooth' });
       return;
     }
     const waterBtn = e.target.closest('[data-water]');
