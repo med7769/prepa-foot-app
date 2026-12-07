@@ -1,0 +1,56 @@
+# Prépa foot : appli de préparation et de suivi, saison 2026-2027
+
+## Contexte
+- Utilisateur : étudiant et footballeur (U20, parfois convoqué en seniors), avec cours,
+  transports en commun et job étudiant. Code écrit par un étudiant en BTS SIO (SLAM).
+- Objectif de l'appli : ouvrir l'appli dans le bus, voir sa journée en 5 secondes, cocher,
+  saisir une douleur en moins de 20 secondes. Utilisée sur iPhone (PWA installée) et sur PC.
+- Le dépôt est public : `data/defaults.json` ne contient que des données d'exemple.
+  Les vrais réglages sont dans un export JSON personnel, jamais commité, importé dans l'appli.
+  Ne jamais committer de nom, d'employeur, d'horaires réels ou de données de santé.
+
+## Conventions
+- Stack : HTML/CSS/JS sans framework, modules ES natifs, pas de build, pas de dépendance.
+- Interface en français, code et commentaires en anglais.
+- Code simple et lisible : expliquer les choix en 1-2 phrases, pas de sur-ingénierie.
+- Mobile-first, mode sombre, gros boutons (au moins 52 px de haut), utilisable d'une main.
+- Aucune valeur en dur : tout part de `data/defaults.json` et se modifie dans Réglages.
+- Données 100 % locales (localStorage, une seule clé), export/import JSON. Ni compte ni backend.
+  Si le code va sur GitHub : uniquement des données d'exemple dedans.
+- Aucun conseil médical : rester général, renvoyer vers l'ostéo ou le médecin.
+- Pas de look « fait par l'IA » : voir les règles globales (pas de flèches décoratives,
+  pas de `·`, pas de surtitres, pas de cartes partout, pas de bordure gauche colorée…).
+
+## Architecture
+- `index.html` : coquille (barre du haut, `<main id="view">`, barre d'onglets).
+- `js/app.js` : routeur par hash (`#/jour`, `#/semaine?w=2026-12-07`, `#/seance/proprio?t=…`).
+  Chaque vue est une fonction `render(el, { arg, query, refresh })`, qui peut renvoyer une
+  fonction de nettoyage (minuteur, wake lock).
+- `js/planner.js` : règles métier pures (semaine type + interrupteurs → tâches du jour,
+  coucher, objectif d'eau, alertes). C'est ce qui est testé.
+- `js/storage.js` : lecture/écriture de l'objet de données, export/import.
+- `js/ui.js` : petits composants partagés (ligne de tâche, dialogues, toast).
+- `js/views/*.js` : un fichier par écran.
+- `sw.js` : cache hors ligne. **Tout nouveau fichier doit être ajouté à `FILES` et `VERSION`
+  incrémentée**, sinon il ne marchera pas hors ligne.
+
+## Modèle de données (localStorage, clé `foot-app-v1`)
+- `settings`, `template` (semaine type), `circuits` (exercices) : copiés depuis `defaults.json`.
+- `weeks["2026-12-07"]` (clé = lundi) : `toggles`, `status[taskId] = {state, reason, type, date}`,
+  `transport[dayKey]`, `work[dayKey]`, `times[slot]`.
+- `days["2026-12-07"]` : `waterMl`, `bedtime`, `wake`, `checks[itemId]`.
+- `logs` : `sessions` (fatigue), `weights`, `cardio`, `pains`.
+- `work.shifts` : planning de travail importé d'un `.ics`, `{date, start, end}` en heure
+  locale. Un créneau coche « Taff » (sauf si l'interrupteur de la semaine dit le contraire),
+  choisit le transport marqué `"work": true` et déclenche une alerte s'il chevauche le foot.
+  Le vrai planning n'est jamais commité (`*.ics` est dans `.gitignore`).
+
+## Commandes
+- `npm start` : serveur local sur http://localhost:8080 (sans dépendance).
+- `npm test` : tests de `planner.js` et des règles de douleur avec `node --test`.
+- Déploiement : push sur `main` du dépôt public `prepa-foot-app` (remote `origin`), GitHub Pages
+  sert la racine. Commits signés avec l'adresse noreply GitHub, jamais l'e-mail perso ou de l'école.
+
+## Plus tard (pas en V1)
+Import automatique d'horaires externes, notifications push, sync entre appareils,
+import Apple Santé.

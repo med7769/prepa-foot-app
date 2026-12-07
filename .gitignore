@@ -1,0 +1,5 @@
+node_modules/
+.claude/settings.local.json
+# Personal exports: health data, never committed
+prepa-foot-*.json
+*.ics

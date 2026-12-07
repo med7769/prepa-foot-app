@@ -1,0 +1,11 @@
+{
+  "name": "prepa-foot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PWA de préparation et de suivi foot, données 100 % locales.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "start": "node scripts/serve.js"
+  }
+}

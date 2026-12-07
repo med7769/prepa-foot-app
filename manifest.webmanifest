@@ -1,0 +1,17 @@
+{
+  "name": "Prépa foot",
+  "short_name": "Prépa foot",
+  "description": "Ma semaine de foot, mes séances, ma checklist et mon suivi.",
+  "lang": "fr",
+  "start_url": "./#/jour",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1411",
+  "theme_color": "#0e1411",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

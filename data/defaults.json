@@ -1,0 +1,675 @@
+{
+  "version": 1,
+  "settings": {
+    "profile": {
+      "birthYear": 2006,
+      "heightCm": 178,
+      "startWeightKg": 70,
+      "targetWeightMinKg": 72,
+      "targetWeightMaxKg": 74,
+      "positions": "milieu, ailier"
+    },
+    "water": {
+      "baseMl": 2500,
+      "activeDayBonusMl": 500,
+      "glassMl": 250
+    },
+    "sleep": {
+      "wake": "05:00",
+      "bedtimeTraining": "22:45",
+      "bedtimeOther": "22:00",
+      "bedtimeBeforeMatch": "21:45",
+      "notBefore": ""
+    },
+    "travelToClubMin": 20,
+    "weekendTaskTime": "10:00",
+    "workCalendarUrl": "",
+    "days": {
+      "mon": {
+        "morningBus": "06:00",
+        "transports": [
+          {
+            "label": "Bus du soir",
+            "home": "19:40"
+          }
+        ]
+      },
+      "tue": {
+        "morningBus": "06:00",
+        "transports": [
+          {
+            "label": "Covoiturage",
+            "home": "18:00"
+          }
+        ]
+      },
+      "wed": {
+        "morningBus": "06:00",
+        "transports": [
+          {
+            "label": "Bus (après-midi libre)",
+            "home": "13:40"
+          },
+          {
+            "label": "Voiture (travail l'après-midi)",
+            "home": "13:00",
+            "work": true
+          }
+        ]
+      },
+      "thu": {
+        "morningBus": "06:00",
+        "transports": [
+          {
+            "label": "Covoiturage",
+            "home": "18:30"
+          }
+        ]
+      },
+      "fri": {
+        "morningBus": "06:00",
+        "transports": [
+          {
+            "label": "Covoiturage",
+            "home": "15:00"
+          }
+        ]
+      },
+      "sat": {
+        "transports": []
+      },
+      "sun": {
+        "transports": []
+      }
+    },
+    "football": {
+      "training-tue": {
+        "label": "Entraînement",
+        "start": "20:00",
+        "end": "21:30"
+      },
+      "training-thu": {
+        "label": "Entraînement",
+        "start": "20:00",
+        "end": "21:30"
+      },
+      "match-u20": {
+        "label": "Match U20",
+        "start": "15:00",
+        "end": "17:00",
+        "note": "heure à ajuster chaque semaine"
+      },
+      "match-seniors": {
+        "label": "Match seniors",
+        "start": "15:00",
+        "end": "17:00",
+        "note": "heure à ajuster chaque semaine"
+      }
+    },
+    "periods": [
+      {
+        "type": "stage",
+        "label": "Stage",
+        "start": "2027-01-11",
+        "end": "2027-02-26"
+      }
+    ],
+    "checklist": [
+      {
+        "id": "petit-dej",
+        "group": "Repas",
+        "label": "Petit-déj avant le bus",
+        "days": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri"
+        ]
+      },
+      {
+        "id": "dejeuner",
+        "group": "Repas",
+        "label": "Déjeuner préparé la veille",
+        "days": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri"
+        ]
+      },
+      {
+        "id": "collation",
+        "group": "Repas",
+        "label": "Collation dans le bus avant l'entraînement",
+        "when": "training"
+      },
+      {
+        "id": "repas-recup",
+        "group": "Repas",
+        "label": "Repas de récup après l'effort",
+        "when": "active"
+      },
+      {
+        "id": "prep-demain",
+        "group": "Repas",
+        "label": "Préparer le déjeuner de demain",
+        "days": [
+          "sun",
+          "mon",
+          "tue",
+          "wed",
+          "thu"
+        ]
+      },
+      {
+        "id": "etirements",
+        "group": "Routine",
+        "label": "Étirements 10 min"
+      },
+      {
+        "id": "lecture",
+        "group": "Habitudes",
+        "label": "Lecture 20 min (livre d'histoire)"
+      },
+      {
+        "id": "ecrans",
+        "group": "Habitudes",
+        "label": "Pas d'écran 30 min avant le coucher"
+      },
+      {
+        "id": "revisions",
+        "group": "Habitudes",
+        "label": "Cours ou homelab 30 min",
+        "days": [
+          "wed",
+          "sat",
+          "sun"
+        ]
+      },
+      {
+        "id": "affaires",
+        "group": "Habitudes",
+        "label": "Préparer les affaires de la semaine",
+        "days": [
+          "sun"
+        ],
+        "time": "20:00"
+      }
+    ]
+  },
+  "template": {
+    "mon": [
+      {
+        "id": "mon-recup",
+        "type": "recovery",
+        "label": "Récup : repos et étirements 20 min",
+        "circuit": "etirements",
+        "if": "seniorsMatchYesterday",
+        "duration": 20
+      },
+      {
+        "id": "mon-repos",
+        "type": "rest",
+        "label": "Repos",
+        "if": "!seniorsMatchYesterday"
+      }
+    ],
+    "tue": [
+      {
+        "id": "tue-training",
+        "type": "football",
+        "slot": "training-tue",
+        "if": "tuesdayTraining"
+      },
+      {
+        "id": "tue-recup",
+        "type": "recovery",
+        "label": "Récup et étirements 20 min",
+        "circuit": "etirements",
+        "if": "!tuesdayTraining",
+        "duration": 20
+      },
+      {
+        "id": "tue-gauche",
+        "type": "technique",
+        "label": "Pied gauche 15 min",
+        "circuit": "pied-gauche",
+        "if": "!tuesdayTraining",
+        "optional": true,
+        "duration": 15
+      }
+    ],
+    "wed": [
+      {
+        "id": "wed-proprio",
+        "type": "prevention",
+        "label": "Proprioception chevilles 15 min",
+        "circuit": "proprio",
+        "duration": 15
+      },
+      {
+        "id": "wed-gauche",
+        "type": "technique",
+        "label": "Pied gauche 15 min",
+        "circuit": "pied-gauche",
+        "optional": true,
+        "duration": 15
+      },
+      {
+        "id": "wed-tibias",
+        "type": "prevention",
+        "label": "Mollets et tibias 10 min",
+        "circuit": "mollets-tibias",
+        "optional": true,
+        "duration": 10
+      },
+      {
+        "id": "wed-circuit-a",
+        "type": "strength",
+        "label": "Circuit A : force et gainage",
+        "circuit": "circuit-a",
+        "optional": true,
+        "duration": 25
+      }
+    ],
+    "thu": [
+      {
+        "id": "thu-training",
+        "type": "football",
+        "slot": "training-thu"
+      },
+      {
+        "id": "thu-calme",
+        "type": "recovery",
+        "label": "Retour au calme et étirements 10 min",
+        "circuit": "etirements",
+        "duration": 10
+      }
+    ],
+    "fri": [
+      {
+        "id": "fri-proprio",
+        "type": "prevention",
+        "label": "Proprioception chevilles 15 min",
+        "circuit": "proprio",
+        "duration": 15
+      },
+      {
+        "id": "fri-visu",
+        "type": "mental",
+        "label": "Visualisation 5 à 10 min",
+        "detail": "Allongé, yeux fermés : rejoue tes placements, ta première touche et tes duels du match.",
+        "duration": 10
+      },
+      {
+        "id": "fri-gauche",
+        "type": "technique",
+        "label": "Pied gauche 15 min",
+        "circuit": "pied-gauche",
+        "optional": true,
+        "duration": 15
+      },
+      {
+        "id": "fri-coucher",
+        "type": "sleep",
+        "label": "Coucher tôt, match demain",
+        "if": "u20Match"
+      }
+    ],
+    "sat": [
+      {
+        "id": "sat-match",
+        "type": "match",
+        "slot": "match-u20",
+        "if": "u20Match"
+      },
+      {
+        "id": "sat-etirements",
+        "type": "recovery",
+        "label": "Étirements après le match",
+        "circuit": "etirements",
+        "if": "u20Match",
+        "duration": 15
+      },
+      {
+        "id": "sat-circuit-b",
+        "type": "strength",
+        "label": "Circuit B : jambes",
+        "circuit": "circuit-b",
+        "if": "!u20Match",
+        "optional": true,
+        "duration": 25
+      },
+      {
+        "id": "sat-gauche",
+        "type": "technique",
+        "label": "Pied gauche 15 min",
+        "circuit": "pied-gauche",
+        "if": "!u20Match",
+        "optional": true,
+        "duration": 15
+      }
+    ],
+    "sun": [
+      {
+        "id": "sun-match",
+        "type": "match",
+        "slot": "match-seniors",
+        "if": "seniorsMatch"
+      },
+      {
+        "id": "sun-recup",
+        "type": "recovery",
+        "label": "Récup légère : marche ou vélo Z1 20 min",
+        "circuit": "recup-z1",
+        "if": [
+          "u20Match",
+          "!seniorsMatch"
+        ],
+        "duration": 20
+      },
+      {
+        "id": "sun-repos",
+        "type": "rest",
+        "label": "Repos complet",
+        "if": [
+          "!u20Match",
+          "!seniorsMatch"
+        ]
+      }
+    ]
+  },
+  "circuits": [
+    {
+      "id": "circuit-a",
+      "group": "Renforcement",
+      "name": "Circuit A : force et gainage",
+      "rest": 45,
+      "exercises": [
+        {
+          "name": "Pompes",
+          "sets": 3,
+          "reps": "12-15",
+          "unit": "reps",
+          "progression": "Quand 3×15 passe facilement : descente lente en 3 s, puis pieds surélevés."
+        },
+        {
+          "name": "Squats",
+          "sets": 3,
+          "reps": "15-20",
+          "unit": "reps",
+          "progression": "Quand 3×20 passe : pause 2 s en bas, puis squats sautés."
+        },
+        {
+          "name": "Planche",
+          "sets": 3,
+          "reps": "30",
+          "unit": "s",
+          "progression": "+10 s par semaine jusqu'à 60 s."
+        },
+        {
+          "name": "Pont fessier",
+          "sets": 3,
+          "reps": "15",
+          "unit": "reps",
+          "progression": "Passe sur une jambe quand c'est facile."
+        },
+        {
+          "name": "Gainage latéral",
+          "sets": 3,
+          "reps": "20",
+          "unit": "s",
+          "perSide": true,
+          "progression": "+5 s par semaine jusqu'à 45 s."
+        }
+      ]
+    },
+    {
+      "id": "circuit-b",
+      "group": "Renforcement",
+      "name": "Circuit B : jambes",
+      "rest": 45,
+      "exercises": [
+        {
+          "name": "Fentes avant",
+          "sets": 3,
+          "reps": "10",
+          "unit": "reps",
+          "perSide": true,
+          "progression": "Passe à 12 par jambe, puis fentes sautées."
+        },
+        {
+          "name": "Superman (tenir 2 s)",
+          "sets": 3,
+          "reps": "15",
+          "unit": "reps"
+        },
+        {
+          "name": "Montées de mollets",
+          "sets": 3,
+          "reps": "20",
+          "unit": "reps",
+          "progression": "Sur une jambe quand 3×20 passe."
+        },
+        {
+          "name": "Élévations latérales de jambe",
+          "sets": 3,
+          "reps": "12",
+          "unit": "reps",
+          "perSide": true,
+          "progression": "Ajoute l'élastique aux chevilles quand tu l'as."
+        },
+        {
+          "name": "Hip thrust au sol",
+          "sets": 3,
+          "reps": "15",
+          "unit": "reps"
+        }
+      ]
+    },
+    {
+      "id": "proprio",
+      "group": "Prévention",
+      "name": "Proprioception chevilles",
+      "rest": 30,
+      "exercises": [
+        {
+          "name": "Équilibre sur un pied",
+          "sets": 3,
+          "reps": "30",
+          "unit": "s",
+          "perSide": true,
+          "note": "Puis yeux fermés quand c'est stable."
+        },
+        {
+          "name": "Alphabet avec la cheville",
+          "sets": 2,
+          "reps": "1 alphabet",
+          "unit": "fois",
+          "perSide": true
+        },
+        {
+          "name": "Mollet sur marche, descente en 3 s",
+          "sets": 3,
+          "reps": "15",
+          "unit": "reps"
+        },
+        {
+          "name": "Cercles de cheville avec élastique",
+          "sets": 3,
+          "reps": "10 par sens",
+          "unit": "fois",
+          "note": "Élastique à acheter. Sans élastique : cercles lents à vide."
+        },
+        {
+          "name": "Marche sur terrain irrégulier",
+          "sets": 1,
+          "reps": "10-15",
+          "unit": "min",
+          "note": "Herbe du jardin ou du parc."
+        }
+      ]
+    },
+    {
+      "id": "mollets-tibias",
+      "group": "Prévention",
+      "name": "Mollets et tibias",
+      "rest": 45,
+      "exercises": [
+        {
+          "name": "Rouleau sur le tibia",
+          "sets": 1,
+          "reps": "2",
+          "unit": "min",
+          "perSide": true,
+          "note": "Avant l'effort."
+        },
+        {
+          "name": "Marche sur les talons",
+          "sets": 3,
+          "reps": "20",
+          "unit": "pas"
+        },
+        {
+          "name": "Flexion dorsale assis",
+          "sets": 3,
+          "reps": "15",
+          "unit": "reps"
+        },
+        {
+          "name": "Mollet excentrique",
+          "sets": 3,
+          "reps": "15",
+          "unit": "reps",
+          "note": "Monte sur deux pieds, redescends sur un seul, lentement."
+        }
+      ]
+    },
+    {
+      "id": "pied-gauche",
+      "group": "Technique",
+      "name": "Pied gauche",
+      "rest": 30,
+      "exercises": [
+        {
+          "name": "Passes au mur",
+          "sets": 1,
+          "reps": "100",
+          "unit": "passes"
+        },
+        {
+          "name": "Contrôle-passe en une touche",
+          "sets": 1,
+          "reps": "5",
+          "unit": "min"
+        },
+        {
+          "name": "Slalom",
+          "sets": 1,
+          "reps": "10",
+          "unit": "allers-retours"
+        },
+        {
+          "name": "Frappes douces",
+          "sets": 1,
+          "reps": "50",
+          "unit": "frappes"
+        }
+      ]
+    },
+    {
+      "id": "etirements",
+      "group": "Prévention",
+      "name": "Étirements",
+      "rest": 10,
+      "exercises": [
+        {
+          "name": "Quadriceps",
+          "sets": 3,
+          "reps": "30",
+          "unit": "s",
+          "perSide": true
+        },
+        {
+          "name": "Ischio-jambiers",
+          "sets": 3,
+          "reps": "30",
+          "unit": "s",
+          "perSide": true
+        },
+        {
+          "name": "Mollets",
+          "sets": 3,
+          "reps": "30",
+          "unit": "s",
+          "perSide": true
+        },
+        {
+          "name": "Fléchisseurs de hanche",
+          "sets": 3,
+          "reps": "30",
+          "unit": "s",
+          "perSide": true
+        }
+      ]
+    },
+    {
+      "id": "velo-z2",
+      "group": "Cardio",
+      "name": "Vélo Z2",
+      "rest": 0,
+      "exercises": [
+        {
+          "name": "Vélo d'appartement, zone 2 (~130-135 bpm)",
+          "sets": 1,
+          "reps": "25-35",
+          "unit": "min"
+        }
+      ]
+    },
+    {
+      "id": "recup-z1",
+      "group": "Cardio",
+      "name": "Récup Z1",
+      "rest": 0,
+      "exercises": [
+        {
+          "name": "Vélo ou marche, zone 1 (~120 bpm)",
+          "sets": 1,
+          "reps": "20",
+          "unit": "min"
+        }
+      ]
+    },
+    {
+      "id": "fractionne",
+      "group": "Cardio",
+      "name": "Fractionné",
+      "rest": 120,
+      "exercises": [
+        {
+          "name": "Effort 2 min, puis 2 min de repos",
+          "sets": 5,
+          "reps": "2",
+          "unit": "min"
+        }
+      ]
+    },
+    {
+      "id": "footing",
+      "group": "Cardio",
+      "name": "Footing",
+      "rest": 0,
+      "exercises": [
+        {
+          "name": "Footing au parc",
+          "sets": 1,
+          "reps": "25-30",
+          "unit": "min"
+        }
+      ]
+    }
+  ]
+}
