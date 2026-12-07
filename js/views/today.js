@@ -176,15 +176,16 @@ export function renderToday(el, { query, refresh }) {
     ${weightReminder(data, date) ? `<section><h2>Pesée</h2>${weightReminder(data, date)}</section>` : ''}`)}
 
     ${panel('bilan', `
-    ${eveningSection(log.evening)}
+    ${eveningSection(log.evening)}`)}
+    </div>
 
+    <!-- Outside the panels: the save button is under every tab, on phone and PC. -->
     <section class="save-day">
       <button class="btn big" data-save-day>Enregistrer ma journée</button>
       <p class="muted save-status">${savedText(log.savedAt, 'Journée')}
         Tout ce que tu coches est déjà gardé au fur et à mesure ; ce bouton valide aussi ce qui est en cours de saisie.
         À minuit, la journée est enregistrée toute seule et l'appli passe au lendemain.</p>
-    </section>`)}
-    </div>`;
+    </section>`;
 
   /** Saves what is typed but not yet validated (time fields, note, weight). */
   function flushInputs() {

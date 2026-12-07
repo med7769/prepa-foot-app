@@ -71,7 +71,18 @@ const SKIP_REASONS = [
 // Task types after which we ask for the fatigue level.
 const EFFORT_TYPES = ['football', 'match', 'strength', 'technique', 'prevention', 'cardio'];
 
-export function downloadFile(filename, content, type) {
+export async function downloadFile(filename, content, type) {
+  // On the phone, a download does nothing in the installed app: open the share
+  // sheet instead (Mail, WhatsApp, Fichiers, Calendrier...). On PC, a normal download.
+  const file = new File([content], filename, { type });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: filename });
+      return;
+    } catch (err) {
+      if (err.name === 'AbortError') return; // the user closed the share sheet
+    }
+  }
   const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement('a');
   a.href = url;

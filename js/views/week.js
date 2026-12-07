@@ -107,10 +107,10 @@ export function renderWeek(el, { query, refresh }) {
     </ol>
     <section>
       <h2>Mettre la semaine dans le calendrier</h2>
-      <p class="muted">Sur l'iPhone, ouvre le fichier : Calendrier propose d'ajouter les événements, avec des alarmes
+      <p class="muted">Sur l'iPhone, le menu de partage s'ouvre : choisis Calendrier (ou enregistre dans Fichiers puis ouvre le fichier). Calendrier propose d'ajouter les événements, avec des alarmes
         (1 h avant le foot, 30 min avant le coucher). Choisis un calendrier à part, nommé par exemple « Prépa foot » :
         tu pourras le vider facilement. Importe chaque semaine une seule fois, sinon tu auras des doublons.
-        Si rien ne se passe dans l'appli installée, fais-le depuis Safari.</p>
+</p>
       <button class="btn wide" data-ics>Exporter cette semaine (.ics)</button>
     </section>`;
 

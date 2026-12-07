@@ -139,8 +139,10 @@ export function renderSettings(el, { refresh }) {
 
     <section class="settings-group">
       <h2>Mes données</h2>
-      <p>Pour passer du téléphone au PC : exporte ici, envoie-toi le fichier, puis importe-le sur l'autre appareil.
-        L'import remplace tout ce qu'il y a sur l'appareil.</p>
+      <p>Tes données restent sur cet appareil : le téléphone et le PC ne se synchronisent pas tout seuls.
+        Pour les retrouver sur le PC : touche « Exporter » sur le téléphone et envoie-toi le fichier
+        (mail, WhatsApp, OneDrive…), puis sur le PC touche « Importer » et choisis ce fichier.</p>
+      <p class="muted">L'import remplace tout ce qu'il y a sur l'appareil : exporte toujours depuis celui où tu as saisi en dernier.</p>
       <div class="button-row">
         <button class="btn" data-action="export">Exporter (JSON)</button>
         <label class="btn ghost file-btn">Importer<input type="file" accept="application/json,.json" data-action="import" hidden></label>
