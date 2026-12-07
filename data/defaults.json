@@ -19,7 +19,8 @@
       "bedtimeTraining": "22:45",
       "bedtimeOther": "22:00",
       "bedtimeBeforeMatch": "21:45",
-      "notBefore": ""
+      "notBefore": "",
+      "targetHours": 7
     },
     "travelToClubMin": 20,
     "weekendTaskTime": "10:00",

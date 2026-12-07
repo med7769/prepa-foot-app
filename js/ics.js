@@ -76,6 +76,11 @@ export function buildWeekICS(days, settings) {
       }));
     }
 
+    // Reminder to fill in the evening check-in, 20 min before bedtime.
+    lines.push(...event({
+      uid: `${day.date}-bilan`, date: day.date, start: fromMin(toMin(day.bedtime) - 20), minutes: 10,
+      title: 'Bilan du soir dans l\'appli', alarmMinutes: 0,
+    }));
     lines.push(...event({
       uid: `${day.date}-coucher`, date: day.date, start: day.bedtime, minutes: 15,
       title: day.matchTomorrow ? 'Coucher, match demain' : 'Coucher',

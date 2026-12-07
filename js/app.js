@@ -2,6 +2,8 @@
 // Routes look like #/semaine, #/seance/proprio?t=..., #/douleurs/nouvelle.
 
 import * as store from './storage.js';
+import { todayISO } from './dates.js';
+import { closePastDays } from './adapt.js';
 import { renderWeek } from './views/week.js';
 import { renderSettings } from './views/settings.js';
 import { renderLibrary } from './views/library.js';
@@ -45,6 +47,29 @@ export function route() {
   });
 }
 
+/**
+ * End of the day. Everything is already saved as it is typed; at 23:59 the day
+ * is marked as saved, and after midnight the app closes it and shows the new day.
+ * If the app was closed at midnight, this happens at the next opening.
+ */
+function watchDayChange() {
+  let current = todayISO();
+  const check = () => {
+    const today = todayISO();
+    const now = new Date().toTimeString().slice(0, 5);
+    if (now === '23:59' && !store.get().days[today]?.savedAt) {
+      store.update(() => { store.day(today).savedAt = '23:59'; });
+    }
+    if (today !== current) {
+      store.update((d) => closePastDays(d, today));
+      current = today;
+      if (parseHash().name === 'jour') route();
+    }
+  };
+  setInterval(check, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+}
+
 async function start() {
   const defaults = await fetch('data/defaults.json').then((r) => r.json());
   store.load(defaults);
@@ -52,7 +77,9 @@ async function start() {
   store.save();
   store.requestPersistence();
   window.addEventListener('hashchange', route);
+  if (closePastDays(store.get(), todayISO())) store.save();
   route();
+  watchDayChange();
 
   // No offline cache on localhost, so local changes show up right away.
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') {

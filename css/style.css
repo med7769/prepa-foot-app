@@ -267,3 +267,16 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   body { font-size: 16px; }
   .tabbar { max-width: 720px; margin: 0 auto; border-radius: 14px 14px 0 0; }
 }
+
+/* ---------- Evening check-in, save, recap ---------- */
+
+.evening h3, .recap h3, .view-suivi h3 { font-size: 1rem; margin: 16px 0 8px; color: var(--muted); }
+.evening .pick { margin-bottom: 6px; }
+.save-status { font-size: 0.9rem; }
+.save-day { border-top: 1px solid var(--line); padding-top: 20px; }
+.banner.adapt { margin: 10px 0; }
+.banner.adapt p { margin: 6px 0 0; }
+.reminder { color: var(--accent); margin: 6px 0; }
+.recap .week-nav h2 { margin: 0; text-align: center; font-size: 1.05rem; }
+.recap-list { padding-left: 1.2em; margin: 10px 0; }
+.recap-list li { margin: 6px 0; }

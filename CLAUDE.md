@@ -38,7 +38,11 @@
 - `settings`, `template` (semaine type), `circuits` (exercices) : copiés depuis `defaults.json`.
 - `weeks["2026-12-07"]` (clé = lundi) : `toggles`, `status[taskId] = {state, reason, type, date}`,
   `transport[dayKey]`, `work[dayKey]`, `times[slot]`.
-- `days["2026-12-07"]` : `waterMl`, `bedtime`, `wake`, `checks[itemId]`.
+- `days["2026-12-07"]` : `waterMl`, `bedtime`, `wake`, `checks[itemId]`, `savedAt` (bouton
+  « Enregistrer ma journée », ou `'23:59'`), `closedAt` (`'auto'` après minuit),
+  `evening = {fatigue 1-10, soreness 0-3, mood 1-3, note, savedAt}` (bilan du soir).
+- `js/adapt.js` : le bilan du soir de la veille, la nuit et l'eau adaptent le jour suivant
+  (journée allégée, coucher 30 min plus tôt, notes). `js/stats.js` : récap hebdo et séries.
 - `logs` : `sessions` (fatigue), `weights`, `cardio`, `pains`.
 - `work.shifts` : planning de travail importé d'un `.ics`, `{date, start, end}` en heure
   locale. Un créneau coche « Taff » (sauf si l'interrupteur de la semaine dit le contraire),

@@ -2,25 +2,42 @@
 // cardio sessions typed by hand (Apple Watch, exercise bike), week summary.
 
 import * as store from '../storage.js';
-import { planWeek, progressOf } from '../planner.js';
-import { todayISO, mondayOf, addDays, fmtShort } from '../dates.js';
+import { weekSummary, nextWeekFocus, dailySeries } from '../stats.js';
+import { todayISO, mondayOf, addDays, fmtShort, fmtDate } from '../dates.js';
 import { esc, toast, newId } from '../ui.js';
 import { lineChart } from '../chart.js';
 
-const SKIP_LABELS = { fatigue: 'fatigue', transport: 'transport', douleur: 'douleur', taff: 'taff ou cours', autre: 'autre' };
-
 const fmtKg = (kg) => kg.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 
-function weekSection(data, today) {
-  const days = planWeek(mondayOf(today), data);
-  const progress = progressOf(days);
-  const skipped = days.flatMap((d) => d.tasks).filter((t) => t.status === 'skipped');
-  const reasons = skipped.map((t) => SKIP_LABELS[t.reason] || t.reason);
+/** Weekly recap, with links to the previous and next weeks. */
+function recapSection(data, weekStart, today) {
+  const s = weekSummary(weekStart, data);
+  const focus = nextWeekFocus(s);
+  const isCurrent = weekStart === mondayOf(today);
+  const range = `du ${fmtDate(weekStart, { day: 'numeric', month: 'short' })} au ${fmtDate(addDays(weekStart, 6), { day: 'numeric', month: 'short' })}`;
+  return `
+    <section class="recap">
+      <div class="week-nav">
+        <a class="btn small ghost" href="#/suivi?w=${addDays(weekStart, -7)}">Précédente</a>
+        <h2>Récap ${isCurrent ? 'de la semaine en cours' : range}</h2>
+        ${weekStart < mondayOf(today) ? `<a class="btn small ghost" href="#/suivi?w=${addDays(weekStart, 7)}">Suivante</a>` : '<span></span>'}
+      </div>
+      ${isCurrent ? `<p class="muted">${range}, encore en cours.</p>` : ''}
+      <ul class="recap-list">${s.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+      ${focus.length ? `<h3>Pour la semaine suivante</h3><ul class="recap-list">${focus.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+    </section>`;
+}
+
+function eveningCharts(data, today) {
+  const { fatigue, sleep } = dailySeries(data, today);
+  const target = data.settings.sleep.targetHours ?? 7;
   return `
     <section>
-      <h2>Cette semaine</h2>
-      <p><strong class="num">${progress.done}</strong> tâche${progress.done > 1 ? "s" : ""} faite${progress.done > 1 ? "s" : ""} sur ${progress.total}.
-        ${skipped.length ? `${skipped.length} sautée${skipped.length > 1 ? 's' : ''} (${esc(reasons.join(', '))}).` : ''}</p>
+      <h2>Bilans du soir sur 30 jours</h2>
+      <p class="muted">Fatigue notée chaque soir, de 1 à 10.</p>
+      ${lineChart(fatigue, { min: 0, max: 10 })}
+      <h3>Heures de sommeil</h3>
+      ${lineChart(sleep, { band: [target, target + 2], unit: 'h' })}
     </section>`;
 }
 
@@ -50,7 +67,7 @@ function fatigueSection(data, today) {
   const sessions = data.logs.sessions.filter((s) => s.fatigue && s.date >= from);
   return `
     <section>
-      <h2>Fatigue sur 30 jours</h2>
+      <h2>Fatigue après les séances</h2>
       <p class="muted">Notée après chaque séance ou match, de 1 à 10.</p>
       ${lineChart(sessions.map((s) => ({ date: s.date, value: s.fatigue })), { min: 0, max: 10 })}
       ${historyList(sessions.slice(-5).reverse(), 'sessions', (s) => `${fmtShort(s.date)} : ${s.label}, ${s.fatigue}/10`)}
@@ -86,13 +103,14 @@ function historyList(entries, logName, describe) {
       ${e.id ? `<button class="btn small ghost" data-delete="${logName}" data-id="${esc(e.id)}">Suppr.</button>` : ''}</li>`).join('')}</ul>`;
 }
 
-export function renderTracking(el, { refresh }) {
+export function renderTracking(el, { query, refresh }) {
   const data = store.get();
   const today = todayISO();
 
   el.innerHTML = `
     <h1>Suivi</h1>
-    ${weekSection(data, today)}
+    ${recapSection(data, mondayOf(query.get('w') || today), today)}
+    ${eveningCharts(data, today)}
     ${weightSection(data, today)}
     ${fatigueSection(data, today)}
     ${cardioSection(data, today)}`;

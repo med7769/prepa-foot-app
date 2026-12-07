@@ -16,6 +16,7 @@ test('calendar export contains trainings with an alarm, bedtimes and Sunday remi
   assert.match(ics, /TRIGGER:-PT60M/);
   assert.match(ics, /SUMMARY:Préparer les affaires de la semaine/);
   assert.equal((ics.match(/SUMMARY:Coucher/g) || []).length, 7);
+  assert.equal((ics.match(/SUMMARY:Bilan du soir/g) || []).length, 7);
   assert.ok(ics.trimEnd().endsWith('END:VCALENDAR'));
 });
 

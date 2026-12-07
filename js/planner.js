@@ -3,6 +3,7 @@
 // which is what makes them easy to test with `node --test`.
 
 import { DAY_KEYS, DAY_NAMES, addDays, toMin, fromMin, fmtTime } from './dates.js';
+import { adaptationFor, adaptTasks } from './adapt.js';
 
 const ACTIVE_TYPES = ['football', 'match'];
 
@@ -53,8 +54,10 @@ export function planWeek(weekStart, data) {
     const defaultIndex = work && workOption >= 0 ? workOption : 0;
     const transportIndex = Math.min(week.transport?.[key] ?? defaultIndex, Math.max(options.length - 1, 0));
 
-    const tasks = (template[key] || [])
-      .filter((t) => checkCondition(t.if, ctx))
+    // Yesterday evening's check-in can lighten the day (see adapt.js).
+    const adaptation = adaptationFor(date, data);
+    const planned = (template[key] || []).filter((t) => checkCondition(t.if, ctx));
+    const tasks = adaptTasks(planned, adaptation, key)
       .map((t) => {
         const slot = t.slot ? settings.football?.[t.slot] : null;
         const saved = week.status?.[t.id];
@@ -63,7 +66,7 @@ export function planWeek(weekStart, data) {
           label: t.label || slot?.label || t.id,
           time: slot ? (week.times?.[t.slot] || slot.start) : t.time,
           end: slot ? slot.end : undefined,
-          note: slot?.note,
+          note: [slot?.note, t.adaptNote].filter(Boolean).join(', ') || undefined,
           status: saved?.state || 'todo',
           reason: saved?.reason,
         };
@@ -80,6 +83,7 @@ export function planWeek(weekStart, data) {
       transport: options[transportIndex] || null,
       work,
       shifts,
+      adaptation,
       training: played.some((t) => t.type === 'football'),
       match: played.some((t) => t.type === 'match'),
       stage: ctx.stage,
@@ -105,6 +109,7 @@ export function planWeek(weekStart, data) {
 export function bedtimeFor(day, settings) {
   const s = settings.sleep;
   let target = day.matchTomorrow ? s.bedtimeBeforeMatch : day.training ? s.bedtimeTraining : s.bedtimeOther;
+  if (day.adaptation?.earlierBedtime) target = fromMin(toMin(target) - 30);
   if (s.notBefore) target = laterOf(target, s.notBefore);
   return target;
 }

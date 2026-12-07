@@ -3,7 +3,7 @@
 // then fetch the new version in the background for the next launch.
 // When you add a file to the app, add it to FILES and bump VERSION.
 
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `prepa-foot-${VERSION}`;
 const FILES = [
   './',
@@ -30,6 +30,8 @@ const FILES = [
   'js/pain-rules.js',
   'js/ics.js',
   'js/work-ics.js',
+  'js/adapt.js',
+  'js/stats.js',
 ];
 
 self.addEventListener('install', (event) => {
