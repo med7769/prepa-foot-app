@@ -3,7 +3,7 @@
 // then fetch the new version in the background for the next launch.
 // When you add a file to the app, add it to FILES and bump VERSION.
 
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = `prepa-foot-${VERSION}`;
 const FILES = [
   './',

@@ -23,6 +23,11 @@ export function isSupabaseUrl(url) {
   return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url);
 }
 
+/** Role written inside an old-style key (a JWT): "anon" or "service_role". */
+export function keyRole(key) {
+  try { return JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role; } catch { return null; }
+}
+
 /**
  * What to do, from three timestamps (ms):
  * - local: last change on this device; remote: last change in the cloud (null if no row yet);
@@ -96,6 +101,12 @@ const forgetKey = () => keyDb('readwrite', (s) => s.delete('main'));
 
 // ---------- Supabase REST ----------
 
+const FRENCH_ERRORS = {
+  'Invalid API key': 'Clé publique refusée : recopie-la avec le bouton Copy de Supabase (Project Settings, API Keys), et vérifie qu\'elle va avec l\'adresse du projet.',
+  'Invalid login credentials': 'E-mail ou mot de passe incorrect.',
+  'Email not confirmed': 'Ce compte n\'est pas confirmé : dans Supabase, recrée l\'utilisateur en cochant « Auto Confirm User ».',
+};
+
 async function call(path, { method = 'GET', body, headers = {}, auth = true } = {}) {
   const cfg = getConfig();
   if (!isSupabaseUrl(cfg.url)) throw new Error('Adresse du projet invalide.');
@@ -113,7 +124,8 @@ async function call(path, { method = 'GET', body, headers = {}, auth = true } = 
   const text = await res.text();
   const json = text ? JSON.parse(text) : null;
   if (!res.ok) {
-    const err = new Error(json?.msg || json?.message || json?.error_description || `Erreur ${res.status}`);
+    const raw = json?.msg || json?.message || json?.error_description || `Erreur ${res.status}`;
+    const err = new Error(FRENCH_ERRORS[raw] || raw);
     err.status = res.status;
     throw err;
   }
@@ -148,9 +160,16 @@ async function freshSession() {
 
 /** The password goes to Supabase only; it is never stored by the app. */
 export async function signIn({ url, anonKey, email, password }) {
-  const cleanUrl = url.trim().replace(/\/+$/, '');
+  const cleanUrl = url.trim().toLowerCase().replace(/\/+$/, '');
   if (!isSupabaseUrl(cleanUrl)) throw new Error('L\'adresse doit ressembler à https://xxxx.supabase.co');
-  setConfig({ url: cleanUrl, anonKey: anonKey.trim(), email: email.trim() });
+  const key = anonKey.replace(/\s+/g, ''); // spaces or line breaks picked up by the copy
+  if (/^sb_secret_/.test(key) || keyRole(key) === 'service_role') {
+    throw new Error('Ceci est la clé secrète : ne la mets jamais dans l\'appli. Prends la clé publishable (sb_publishable_…) ou anon.');
+  }
+  if (!/^(sb_publishable_|eyJ)/.test(key)) {
+    throw new Error('La clé doit commencer par « sb_publishable_ » ou « eyJ », en minuscules. Vérifie que le téléphone n\'a pas mis de majuscule au début.');
+  }
+  setConfig({ url: cleanUrl, anonKey: key, email: email.trim() });
   keepSession(await call('/auth/v1/token?grant_type=password', {
     method: 'POST', body: { email: email.trim(), password }, auth: false,
   }));

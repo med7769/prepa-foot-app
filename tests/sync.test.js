@@ -51,3 +51,11 @@ test('the session is only sent to a Supabase project address', () => {
   assert.ok(!isSupabaseUrl('https://abcd.supabase.co.evil.com'));
   assert.ok(!isSupabaseUrl('https://evil.com/abcd.supabase.co'));
 });
+
+test('the secret key is recognised and refused', async () => {
+  const { keyRole } = await import('../js/sync.js');
+  const jwt = (role) => `eyJhbGciOiJIUzI1NiJ9.${btoa(JSON.stringify({ role })).replace(/=+$/, '')}.sig`;
+  assert.equal(keyRole(jwt('anon')), 'anon');
+  assert.equal(keyRole(jwt('service_role')), 'service_role');
+  assert.equal(keyRole('sb_publishable_abc'), null);
+});

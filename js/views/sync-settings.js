@@ -21,11 +21,11 @@ function loginForm(s) {
       <a href="${GUIDE}" target="_blank" rel="noopener">le guide de mise en place</a>.</p>
     <form data-form="sync-login">
       <label class="field">Adresse du projet
-        <input name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://xxxx.supabase.co" value="${esc(s.url || '')}" required></label>
+        <input name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://xxxx.supabase.co" value="${esc(s.url || '')}" required></label>
       <label class="field">Clé publique du projet (anon ou publishable)
-        <input name="anonKey" type="text" autocomplete="off" spellcheck="false" required></label>
+        <input name="anonKey" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
       <label class="field">E-mail du compte
-        <input name="email" type="email" autocomplete="username" value="${esc(s.email || '')}" required></label>
+        <input name="email" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(s.email || '')}" required></label>
       <label class="field">Mot de passe du compte
         <input name="password" type="password" autocomplete="current-password" required></label>
       <button class="btn wide">Se connecter</button>
@@ -43,9 +43,9 @@ function passphraseForm(exists) {
          mais chaque appareil garde ses données. Note-la dans un gestionnaire de mots de passe.</p>`}
     <form data-form="sync-unlock">
       <label class="field">Phrase secrète
-        <input name="passphrase" type="password" autocomplete="${exists ? 'current-password' : 'new-password'}" minlength="${MIN_PASSPHRASE}" required></label>
+        <input name="passphrase" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="${exists ? 'current-password' : 'new-password'}" minlength="${MIN_PASSPHRASE}" required></label>
       ${exists ? '' : `<label class="field">Encore une fois
-        <input name="confirm" type="password" autocomplete="new-password" minlength="${MIN_PASSPHRASE}" required></label>`}
+        <input name="confirm" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" minlength="${MIN_PASSPHRASE}" required></label>`}
       <button class="btn wide">${exists ? 'Déverrouiller' : 'Activer le chiffrement'}</button>
     </form>
     <button class="btn ghost" data-sync="signout">Se déconnecter</button>`;
