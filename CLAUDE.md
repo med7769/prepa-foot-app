@@ -15,8 +15,11 @@
 - Code simple et lisible : expliquer les choix en 1-2 phrases, pas de sur-ingénierie.
 - Mobile-first, mode sombre, gros boutons (au moins 52 px de haut), utilisable d'une main.
 - Aucune valeur en dur : tout part de `data/defaults.json` et se modifie dans Réglages.
-- Données 100 % locales (localStorage, une seule clé), export/import JSON. Ni compte ni backend.
-  Si le code va sur GitHub : uniquement des données d'exemple dedans.
+- Données locales (localStorage, une seule clé), export/import JSON. Synchro facultative chiffrée
+  de bout en bout (AES-256-GCM, clé tirée d'une phrase secrète par PBKDF2) vers le projet Supabase
+  de l'utilisateur : le serveur ne reçoit jamais de données en clair. Aucune clé ni adresse de projet
+  dans le dépôt (elles se saisissent dans Réglages). Si le code va sur GitHub : uniquement des
+  données d'exemple dedans.
 - Aucun conseil médical : rester général, renvoyer vers l'ostéo ou le médecin.
 - Pas de look « fait par l'IA » : voir les règles globales (pas de flèches décoratives,
   pas de `·`, pas de surtitres, pas de cartes partout, pas de bordure gauche colorée…).
@@ -41,6 +44,13 @@
 - `days["2026-12-07"]` : `waterMl`, `bedtime`, `wake`, `checks[itemId]`, `savedAt` (bouton
   « Enregistrer ma journée », ou `'23:59'`), `closedAt` (`'auto'` après minuit),
   `evening = {fatigue 1-10, soreness 0-3, mood 1-3, note, savedAt}` (bilan du soir).
+- `updatedAt` (ms) : mis à jour par `store.update`, sert à la synchro pour savoir quel appareil a changé en dernier.
+- Hors de `foot-app-v1`, jamais synchronisés ni exportés : `foot-app-sync` (adresse du projet, session
+  Supabase, dernier état synchronisé), `foot-app-backup` (version écartée lors d'un conflit), et la clé AES
+  non extractible dans IndexedDB (`prepa-foot-keys`).
+- `js/crypto.js` : chiffrement. `js/sync.js` : appels REST Supabase sans SDK, règle de décision
+  `decide()` (testée), synchro après chaque changement, à l'ouverture et au retour du réseau.
+  Table et règles d'accès : `supabase/schema.sql`. Guide utilisateur : `docs/synchro.md`.
 - `js/adapt.js` : le bilan du soir de la veille, la nuit et l'eau adaptent le jour suivant
   (journée allégée, coucher 30 min plus tôt, notes). `js/stats.js` : récap hebdo et séries.
 - `logs` : `sessions` (fatigue), `weights`, `cardio`, `pains`.
@@ -56,5 +66,4 @@
   sert la racine. Commits signés avec l'adresse noreply GitHub, jamais l'e-mail perso ou de l'école.
 
 ## Plus tard (pas en V1)
-Import automatique d'horaires externes, notifications push, sync entre appareils,
-import Apple Santé.
+Import automatique d'horaires externes, notifications push, import Apple Santé.

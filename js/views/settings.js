@@ -6,6 +6,7 @@ import * as store from '../storage.js';
 import { todayISO, fmtDate, fmtTime } from '../dates.js';
 import { esc, toast, downloadFile } from '../ui.js';
 import { parseICS } from '../work-ics.js';
+import { renderSyncSection } from './sync-settings.js';
 
 /** Replaces the saved work shifts with those of an .ics file. Returns true if it worked. */
 function importShifts(text) {
@@ -114,7 +115,7 @@ export function renderSettings(el, { refresh }) {
 
   el.innerHTML = `
 
-    <p class="muted">Tout est enregistré sur cet appareil uniquement.</p>
+    <section class="settings-group" id="sync"></section>
     ${SECTIONS.map(([title, fields]) => `
       <section class="settings-group"><h2>${title}</h2>${fields.map((f) => field(f, data)).join('')}</section>`).join('')}
 
@@ -139,9 +140,9 @@ export function renderSettings(el, { refresh }) {
 
     <section class="settings-group">
       <h2>Mes données</h2>
-      <p>Tes données restent sur cet appareil : le téléphone et le PC ne se synchronisent pas tout seuls.
-        Pour les retrouver sur le PC : touche « Exporter » sur le téléphone et envoie-toi le fichier
-        (mail, WhatsApp, OneDrive…), puis sur le PC touche « Importer » et choisis ce fichier.</p>
+      <p>Sans la synchro, tes données restent sur cet appareil. Pour les passer à la main : « Exporter » ici,
+        envoie-toi le fichier, puis « Importer » sur l'autre appareil. Attention, ce fichier n'est pas chiffré :
+        supprime-le de ta messagerie après l'import.</p>
       <p class="muted">L'import remplace tout ce qu'il y a sur l'appareil : exporte toujours depuis celui où tu as saisi en dernier.</p>
       <div class="button-row">
         <button class="btn" data-action="export">Exporter (JSON)</button>
@@ -150,6 +151,8 @@ export function renderSettings(el, { refresh }) {
       <p class="muted" id="persist-status"></p>
       <button class="btn danger" data-action="reset">Tout effacer et revenir aux réglages de départ</button>
     </section>`;
+
+  renderSyncSection(el.querySelector('#sync'), refresh);
 
   navigator.storage?.persisted?.().then((ok) => {
     el.querySelector('#persist-status').textContent = ok

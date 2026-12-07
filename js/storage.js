@@ -1,9 +1,11 @@
 // All data lives in one JSON object saved in localStorage on this device.
-// No account, no server: health data never leaves the phone or the PC
-// unless the user exports it.
+// It only leaves the device if the user exports it, or turns on the sync
+// (then it is encrypted first, see crypto.js and sync.js).
 
 const KEY = 'foot-app-v1';
 let data = null;
+let onChange = null; // set by sync.js: called after each change made by the user
+let defaultsRef = null;
 
 const clone = (obj) => JSON.parse(JSON.stringify(obj));
 
@@ -31,6 +33,7 @@ function fillMissing(target, source) {
 }
 
 export function load(defaults) {
+  defaultsRef = defaults;
   const raw = localStorage.getItem(KEY);
   data = raw ? JSON.parse(raw) : fresh(defaults);
   fillMissing(data, fresh(defaults));
@@ -48,6 +51,19 @@ export function save() {
 /** Change the data then save, in one call: store.update(d => { d.x = 1; }). */
 export function update(fn) {
   fn(data);
+  data.updatedAt = Date.now(); // lets the sync know which device changed last
+  save();
+  onChange?.();
+}
+
+export function setOnChange(fn) {
+  onChange = fn;
+}
+
+/** Replaces everything with data from the sync (or a backup). Does not count as a local change. */
+export function replace(newData) {
+  data = newData;
+  if (defaultsRef) fillMissing(data, fresh(defaultsRef)); // in case the other device has an older version
   save();
 }
 
@@ -72,12 +88,16 @@ export function importJSON(text) {
   }
   delete parsed.exportedAt;
   data = parsed;
+  data.updatedAt = Date.now();
   save();
+  onChange?.();
 }
 
 export function reset(defaults) {
   data = fresh(defaults);
+  data.updatedAt = Date.now();
   save();
+  onChange?.();
 }
 
 /** Asks the browser not to clear our data when storage gets low. */

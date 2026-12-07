@@ -6,6 +6,7 @@ import { todayISO, mondayOf } from './dates.js';
 import { closePastDays } from './adapt.js';
 import { planWeek } from './planner.js';
 import { esc, toast } from './ui.js';
+import { startSync, setOnPulled } from './sync.js';
 import { renderWeek } from './views/week.js';
 import { renderSettings } from './views/settings.js';
 import { renderLibrary } from './views/library.js';
@@ -141,6 +142,14 @@ async function start() {
   if (closePastDays(store.get(), todayISO())) store.save();
   route();
   watchDayChange();
+
+  // Encrypted sync (only if turned on in Réglages). When data comes from the
+  // other device, redraw the screen, except during a session (it would reset the timer).
+  setOnPulled(() => {
+    toast('Données mises à jour depuis ton autre appareil');
+    if (parseHash().name !== 'seance') route();
+  });
+  startSync();
 
   // No offline cache on localhost, so local changes show up right away.
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') {

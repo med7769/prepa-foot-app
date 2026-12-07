@@ -4,7 +4,9 @@ Appli web (PWA) de préparation et de suivi foot pour la saison 2026-2027 : sema
 aux matchs et aux transports, séances guidées avec minuteur, checklist du jour, suivi du
 poids, de la fatigue et du cardio, carnet de douleurs avec résumé pour l'ostéo.
 
-Toutes les données restent sur l'appareil (localStorage). Pas de compte, pas de serveur.
+Les données restent sur l'appareil (localStorage). En option, une synchro entre le téléphone
+et le PC, chiffrée de bout en bout, passe par un projet Supabase personnel : voir
+[docs/synchro.md](docs/synchro.md).
 
 ## Installer
 - **iPhone** : ouvrir l'adresse du site dans Safari, bouton Partager, « Sur l'écran d'accueil ».
@@ -13,8 +15,9 @@ Toutes les données restent sur l'appareil (localStorage). Pas de compte, pas de
 L'appli fonctionne ensuite hors ligne.
 
 ## Passer ses données d'un appareil à l'autre
-Réglages, « Exporter (JSON) » sur le premier appareil, puis « Importer » sur le second.
-L'import remplace les données de l'appareil qui le reçoit.
+- Automatiquement : synchro chiffrée, voir [docs/synchro.md](docs/synchro.md).
+- À la main : Réglages, « Exporter (JSON) » sur le premier appareil, puis « Importer » sur le second.
+  L'import remplace les données de l'appareil qui le reçoit.
 
 ## Développement
 ```
