@@ -3,6 +3,7 @@
 // The rules stay general (rest more, go easy) and never give medical advice.
 
 import { addDays, toMin } from './dates.js';
+import { t, fmtNum } from './i18n.js';
 
 export const SORENESS_LABELS = ['Aucune', 'Légères', 'Moyennes', 'Fortes'];
 export const MOOD_LABELS = { 1: 'Bas', 2: 'Moyen', 3: 'Bon' };
@@ -32,29 +33,29 @@ export function adaptationFor(date, data) {
 
   if (evening?.fatigue >= 8) {
     light = true;
-    notes.push(`Fatigue ${evening.fatigue}/10 hier soir : journée allégée, les séances facultatives sont remplacées par des étirements.`);
+    notes.push(t('Fatigue {n}/10 hier soir : journée allégée, les séances facultatives sont remplacées par des étirements.', { n: evening.fatigue }));
   }
   if (evening?.soreness >= 2) {
     light = true;
-    notes.push(`Courbatures ${SORENESS_LABELS[evening.soreness].toLowerCase()} hier soir : pas de renforcement aujourd'hui, étirements à la place.`);
+    notes.push(t("Courbatures {level} hier soir : pas de renforcement aujourd'hui, étirements à la place.", { level: t(SORENESS_LABELS[evening.soreness]).toLowerCase() }));
   }
   if (evening?.mood === 1) {
-    notes.push('Moral bas hier soir : garde au moins une chose facile qui te fait du bien, et parles-en si ça dure.');
+    notes.push(t('Moral bas hier soir : garde au moins une chose facile qui te fait du bien, et parles-en si ça dure.'));
   }
   if (!light && evening && evening.fatigue <= 4 && !evening.soreness) {
-    notes.push('Tu étais en forme hier soir : bon jour pour une séance facultative.');
+    notes.push(t('Tu étais en forme hier soir : bon jour pour une séance facultative.'));
   }
 
   const slept = sleepMinutes(today.bedtime, today.wake);
   const targetMin = (settings.sleep.targetHours ?? 7) * 60;
   if (slept !== null && slept < targetMin) {
     earlierBedtime = true;
-    notes.push(`Nuit courte (${fmtDuration(slept)}) : couche-toi 30 min plus tôt ce soir.`);
+    notes.push(t('Nuit courte ({duration}) : couche-toi 30 min plus tôt ce soir.', { duration: fmtDuration(slept) }));
   }
   if (light) earlierBedtime = true;
 
   if (yesterday.waterMl !== undefined && yesterday.waterMl < settings.water.baseMl * 0.7) {
-    notes.push(`Hier : ${(yesterday.waterMl / 1000).toLocaleString('fr-FR')} L d'eau seulement. Remplis ta gourde avant le bus.`);
+    notes.push(t("Hier : {litres} L d'eau seulement. Remplis ta gourde avant le bus.", { litres: fmtNum(yesterday.waterMl / 1000, 2) }));
   }
   return { light, earlierBedtime, notes };
 }

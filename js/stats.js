@@ -4,9 +4,10 @@
 import { addDays } from './dates.js';
 import { planWeek, progressOf } from './planner.js';
 import { sleepMinutes, fmtDuration } from './adapt.js';
+import { t, tn, fmtNum } from './i18n.js';
 
 const average = (nums) => (nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null);
-const fmt1 = (n) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+const fmt1 = (n) => fmtNum(n, 1);
 
 const SKIP_LABELS = { fatigue: 'fatigue', transport: 'transport', douleur: 'douleur', taff: 'taff ou cours', autre: 'autre' };
 
@@ -37,7 +38,7 @@ export function weekSummary(weekStart, data) {
     trainings: done('football'),
     matches: done('match'),
     homeSessions: tasks.filter((t) => ['strength', 'prevention', 'technique', 'recovery'].includes(t.type) && t.status === 'done').length,
-    skipped: skipped.map((t) => SKIP_LABELS[t.reason] || t.reason || 'sans raison'),
+    skipped: skipped.map((task) => t(SKIP_LABELS[task.reason] || task.reason || 'sans raison')),
     eveningsLogged: evenings.length,
     fatigue: average(evenings.map((e) => e.fatigue)),
     sorenessDays: evenings.filter((e) => e.soreness >= 2).length,
@@ -47,7 +48,7 @@ export function weekSummary(weekStart, data) {
     waterAvgPct: average(water.map((w) => (w.ml / w.target) * 100)),
     waterDaysOk: water.filter((w) => w.ml >= w.target).length,
     pains: pains.length,
-    painZones: [...new Set(pains.map((p) => p.zone))],
+    painZones: [...new Set(pains.map((p) => t(p.zone)))],
     weightStart: weights[0]?.kg,
     weightEnd: weights.at(-1)?.kg,
   };
@@ -57,26 +58,34 @@ export function weekSummary(weekStart, data) {
 
 function summaryLines(s) {
   const lines = [];
-  lines.push(`${s.progress.done} tâche${s.progress.done > 1 ? "s" : ""} faite${s.progress.done > 1 ? "s" : ""} sur ${s.progress.total} : ${s.trainings} entraînement${s.trainings > 1 ? 's' : ''}, `
-    + `${s.matches} match${s.matches > 1 ? 's' : ''}, ${s.homeSessions} séance${s.homeSessions > 1 ? 's' : ''} à la maison.`);
-  if (s.skipped.length) lines.push(`${s.skipped.length} sautée${s.skipped.length > 1 ? 's' : ''} (${s.skipped.join(', ')}).`);
+  lines.push(t('{done} sur {total} : {trainings}, {matches}, {home}.', {
+    done: tn(s.progress.done, '{n} tâche faite', '{n} tâches faites'),
+    total: s.progress.total,
+    trainings: tn(s.trainings, '{n} entraînement', '{n} entraînements'),
+    matches: tn(s.matches, '{n} match', '{n} matchs'),
+    home: tn(s.homeSessions, '{n} séance à la maison', '{n} séances à la maison'),
+  }));
+  if (s.skipped.length) lines.push(`${tn(s.skipped.length, '{n} sautée', '{n} sautées')} (${s.skipped.join(', ')}).`);
   if (s.fatigue !== null) {
-    lines.push(`Fatigue moyenne le soir : ${fmt1(s.fatigue)}/10 sur ${s.eveningsLogged} bilan${s.eveningsLogged > 1 ? 's' : ''}.`
-      + `${s.sorenessDays ? ` Courbatures marquées ${s.sorenessDays} soir${s.sorenessDays > 1 ? 's' : ''}.` : ''}`);
+    lines.push(t('Fatigue moyenne le soir : {avg}/10 sur {count}.', {
+      avg: fmt1(s.fatigue), count: tn(s.eveningsLogged, '{n} bilan', '{n} bilans') })
+      + (s.sorenessDays ? ` ${tn(s.sorenessDays, 'Courbatures marquées {n} soir.', 'Courbatures marquées {n} soirs.')}` : ''));
   } else {
-    lines.push('Aucun bilan du soir cette semaine.');
+    lines.push(t('Aucun bilan du soir cette semaine.'));
   }
   if (s.sleepAvg !== null) {
-    lines.push(`Sommeil moyen : ${fmtDuration(Math.round(s.sleepAvg))}`
-      + `${s.shortNights ? `, ${s.shortNights} nuit${s.shortNights > 1 ? 's' : ''} trop courte${s.shortNights > 1 ? 's' : ''}` : ''}.`);
+    lines.push(t('Sommeil moyen : {duration}', { duration: fmtDuration(Math.round(s.sleepAvg)) })
+      + (s.shortNights ? `, ${tn(s.shortNights, '{n} nuit trop courte', '{n} nuits trop courtes')}` : '') + '.');
   }
   if (s.waterAvgPct !== null) {
-    lines.push(`Eau : ${Math.round(s.waterAvgPct)} % de l'objectif en moyenne, objectif atteint ${s.waterDaysOk} jour${s.waterDaysOk > 1 ? 's' : ''}.`);
+    lines.push(t('Eau : {pct} % de l\'objectif en moyenne, objectif atteint {days}.', {
+      pct: Math.round(s.waterAvgPct), days: tn(s.waterDaysOk, '{n} jour', '{n} jours') }));
   }
-  if (s.pains) lines.push(`${s.pains} douleur${s.pains > 1 ? 's' : ''} notée${s.pains > 1 ? 's' : ''} (${s.painZones.join(', ')}).`);
+  if (s.pains) lines.push(`${tn(s.pains, '{n} douleur notée', '{n} douleurs notées')} (${s.painZones.join(', ')}).`);
   if (s.weightEnd !== undefined) {
     const diff = s.weightEnd - s.weightStart;
-    lines.push(`Poids : ${fmt1(s.weightEnd)} kg${diff ? ` (${diff > 0 ? '+' : ''}${fmt1(diff)} kg dans la semaine)` : ''}.`);
+    lines.push(t('Poids : {kg} kg', { kg: fmt1(s.weightEnd) })
+      + (diff ? ` ${t('({diff} kg dans la semaine)', { diff: `${diff > 0 ? '+' : ''}${fmt1(diff)}` })}` : '') + '.');
   }
   return lines;
 }
@@ -84,12 +93,12 @@ function summaryLines(s) {
 /** One or two things to focus on next week, from the weakest point of this one. */
 export function nextWeekFocus(s) {
   const focus = [];
-  if (s.shortNights >= 3) focus.push('Le sommeil : vise ton heure de coucher au moins 5 soirs.');
-  if (s.waterAvgPct !== null && s.waterAvgPct < 80) focus.push('L\'eau : une gourde pleine dans le sac avant le bus.');
-  if (s.fatigue !== null && s.fatigue >= 7) focus.push('La récup : garde les étirements après chaque entraînement.');
-  if (s.eveningsLogged < 4) focus.push('Le bilan du soir : il permet d\'adapter le lendemain, essaie de le faire chaque soir.');
+  if (s.shortNights >= 3) focus.push(t('Le sommeil : vise ton heure de coucher au moins 5 soirs.'));
+  if (s.waterAvgPct !== null && s.waterAvgPct < 80) focus.push(t('L\'eau : une gourde pleine dans le sac avant le bus.'));
+  if (s.fatigue !== null && s.fatigue >= 7) focus.push(t('La récup : garde les étirements après chaque entraînement.'));
+  if (s.eveningsLogged < 4) focus.push(t('Le bilan du soir : il permet d\'adapter le lendemain, essaie de le faire chaque soir.'));
   if (s.progress.total && s.progress.done / s.progress.total >= 0.8 && !focus.length) {
-    focus.push('Continue comme ça, la semaine était solide.');
+    focus.push(t('Continue comme ça, la semaine était solide.'));
   }
   return focus.slice(0, 2);
 }

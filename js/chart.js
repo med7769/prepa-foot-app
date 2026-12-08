@@ -2,13 +2,14 @@
 // and it works offline. Points are { date: "YYYY-MM-DD", value: number }.
 
 import { parseISO, fmtShort } from './dates.js';
+import { t } from './i18n.js';
 
 const W = 320;
 const H = 150;
 const PAD = { top: 10, right: 10, bottom: 22, left: 34 };
 
 export function lineChart(points, { min, max, band, unit = '' } = {}) {
-  if (points.length === 0) return '<p class="muted">Pas encore de données.</p>';
+  if (points.length === 0) return `<p class="muted">${t('Pas encore de données.')}</p>`;
   const sorted = [...points].sort((a, b) => a.date.localeCompare(b.date));
   const values = sorted.map((p) => p.value);
   const lo = min ?? Math.floor(Math.min(...values, ...(band || [])) - 1);

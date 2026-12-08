@@ -6,6 +6,7 @@
   },
   "settings": {
     "theme": { "mode": "sombre", "sombre": "vert-nuit", "clair": "blanc" },
+    "language": "fr",
     "profile": {
       "birthYear": 2006,
       "heightCm": 178,

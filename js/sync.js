@@ -16,6 +16,7 @@
 
 import * as store from './storage.js';
 import { deriveAccount, encryptJSON, decryptJSON, ITERATIONS, MIN_PASSWORD } from './crypto.js';
+import { t } from './i18n.js';
 
 const CONFIG_KEY = 'foot-app-sync';
 const BACKUP_KEY = 'foot-app-backup';
@@ -115,6 +116,7 @@ const forgetKey = () => keyDb('readwrite', (s) => s.delete('main')).catch(() => 
 
 // ---------- Supabase REST ----------
 
+// In French; the screens show them with t().
 const FRENCH_ERRORS = {
   invalid_credentials: 'E-mail ou mot de passe incorrect.',
   email_not_confirmed: 'Ce compte n\'est pas encore confirmé. Demande au responsable de l\'appli de vérifier ton compte.',
@@ -281,7 +283,7 @@ export async function signIn(email, password) {
  * The online copy is then encrypted with the new key, from this device's data.
  */
 export async function setNewPassword(password, consent) {
-  if (password.length < MIN_PASSWORD) throw new Error(`Au moins ${MIN_PASSWORD} caractères.`);
+  if (password.length < MIN_PASSWORD) throw new Error(t('Au moins {n} caractères.', { n: MIN_PASSWORD }));
   const { session } = getConfig();
   if (!session) throw new Error('Ta session a expiré : reconnecte-toi.');
   const account = await deriveAccount(session.email, password);

@@ -4,6 +4,7 @@
 
 import { DAY_KEYS, DAY_NAMES, addDays, toMin, fromMin, fmtTime } from './dates.js';
 import { adaptationFor, adaptTasks } from './adapt.js';
+import { t } from './i18n.js';
 
 const ACTIVE_TYPES = ['football', 'match'];
 
@@ -56,17 +57,19 @@ export function planWeek(weekStart, data) {
 
     // Yesterday evening's check-in can lighten the day (see adapt.js).
     const adaptation = adaptationFor(date, data);
-    const planned = (template[key] || []).filter((t) => checkCondition(t.if, ctx));
+    const planned = (template[key] || []).filter((task) => checkCondition(task.if, ctx));
     const tasks = adaptTasks(planned, adaptation, key)
-      .map((t) => {
-        const slot = t.slot ? settings.football?.[t.slot] : null;
-        const saved = week.status?.[t.id];
+      .map((task) => {
+        const slot = task.slot ? settings.football?.[task.slot] : null;
+        const saved = week.status?.[task.id];
+        // Labels come from the settings, in French: shown in English when the dictionary has them.
         return {
-          ...t,
-          label: t.label || slot?.label || t.id,
-          time: slot ? (week.times?.[t.slot] || slot.start) : t.time,
+          ...task,
+          label: t(task.label || slot?.label || task.id),
+          detail: task.detail && t(task.detail),
+          time: slot ? (week.times?.[task.slot] || slot.start) : task.time,
           end: slot ? slot.end : undefined,
-          note: [slot?.note, t.adaptNote].filter(Boolean).join(', ') || undefined,
+          note: [slot?.note, task.adaptNote].filter(Boolean).map((n) => t(n)).join(', ') || undefined,
           status: saved?.state || 'todo',
           reason: saved?.reason,
         };
@@ -75,7 +78,7 @@ export function planWeek(weekStart, data) {
     const played = tasks.filter((t) => ACTIVE_TYPES.includes(t.type) && t.status !== 'skipped');
     return {
       date, key, index: i,
-      name: DAY_NAMES[key],
+      name: t(DAY_NAMES[key]),
       tasks,
       morningBus: daySettings.morningBus,
       transportOptions: options,
@@ -117,21 +120,21 @@ export function bedtimeFor(day, settings) {
 function warningsFor(day, settings) {
   const warnings = [];
   const margin = settings.travelToClubMin ?? 0;
-  for (const t of day.tasks) {
-    if (!ACTIVE_TYPES.includes(t.type) || t.status === 'skipped' || !t.time) continue;
+  for (const task of day.tasks) {
+    if (!ACTIVE_TYPES.includes(task.type) || task.status === 'skipped' || !task.time) continue;
     // A shift that overlaps the session, travel time included.
-    const from = toMin(t.time) - margin;
-    const to = t.end ? toMin(t.end) : toMin(t.time) + 90;
+    const from = toMin(task.time) - margin;
+    const to = task.end ? toMin(task.end) : toMin(task.time) + 90;
     for (const s of day.shifts || []) {
       if (toMin(s.start) < to && toMin(s.end) > from) {
-        warnings.push(`Taff de ${fmtTime(s.start)} à ${fmtTime(s.end)}, en même temps que : `
-          + `${t.label} à ${fmtTime(t.time)}.`);
+        warnings.push(t('Taff de {from} à {to}, en même temps que : {label} à {time}.', {
+          from: fmtTime(s.start), to: fmtTime(s.end), label: task.label, time: fmtTime(task.time) }));
       }
     }
-    if (t.type !== 'football' || !day.transport) continue;
-    if (toMin(day.transport.home) > toMin(t.time) - margin) {
-      warnings.push(`Retour prévu à ${fmtTime(day.transport.home)} (${day.transport.label}), `
-        + `l'entraînement commence à ${fmtTime(t.time)}.`);
+    if (task.type !== 'football' || !day.transport) continue;
+    if (toMin(day.transport.home) > toMin(task.time) - margin) {
+      warnings.push(t('Retour prévu à {home} ({transport}), l\'entraînement commence à {time}.', {
+        home: fmtTime(day.transport.home), transport: t(day.transport.label), time: fmtTime(task.time) }));
     }
   }
   return warnings;
@@ -139,9 +142,9 @@ function warningsFor(day, settings) {
 
 function summaryFor(day) {
   const sport = day.tasks.find((t) => ACTIVE_TYPES.includes(t.type) && t.status !== 'skipped');
-  if (sport) return `${sport.label} à ${fmtTime(sport.time)}`;
-  if (day.dayType === 'recovery') return 'Journée de récupération';
-  return 'Pas de foot aujourd\'hui';
+  if (sport) return t('{label} à {time}', { label: sport.label, time: fmtTime(sport.time) });
+  if (day.dayType === 'recovery') return t('Journée de récupération');
+  return t('Pas de foot aujourd\'hui');
 }
 
 /** Items of the daily checklist that apply to this day. */
@@ -151,7 +154,7 @@ export function checklistFor(day, settings) {
     if (item.when === 'training' && !day.training) return false;
     if (item.when === 'active' && !day.active) return false;
     return true;
-  });
+  }).map((item) => ({ ...item, label: t(item.label), group: item.group && t(item.group) }));
 }
 
 /** Required tasks done / total, for the week summary. */

@@ -3,6 +3,7 @@
 // only counts, dates and the user's own words.
 
 import { addDays, fmtShort } from './dates.js';
+import { t, tn, fmtNum } from './i18n.js';
 
 export const ZONES = ['Cheville', 'Genou', 'Mollet', 'Tibia', 'Cuisse', 'Ischio', 'Hanche', 'Pied', 'Dos', 'Autre'];
 export const SIDES = { G: 'côté gauche', D: 'côté droit', GD: 'des deux côtés' };
@@ -15,7 +16,8 @@ export const MOMENTS = {
 
 const ALERT_WINDOW_DAYS = 14;
 
-export const painKey = (p) => `${p.zone} ${SIDES[p.side] || ''}`.trim();
+// Zones and sides are saved in French (the saved data stays the same in every language).
+export const painKey = (p) => `${t(p.zone)} ${SIDES[p.side] ? t(SIDES[p.side]) : ''}`.trim();
 
 function inRange(entries, from, to) {
   return entries.filter((e) => e.date >= from && e.date <= to);
@@ -43,19 +45,19 @@ export function painAlerts(pains, today) {
   for (const [key, list] of groupBy(recent, painKey)) {
     list.sort(byDate);
     const reasons = [];
-    if (list.length >= 3) reasons.push(`${list.length} fois en ${ALERT_WINDOW_DAYS} jours`);
+    if (list.length >= 3) reasons.push(t('{n} fois en {days} jours', { n: list.length, days: ALERT_WINDOW_DAYS }));
     if (list.length >= 2 && list.at(-1).intensity - list[0].intensity >= 2) {
-      reasons.push(`l'intensité monte (${list[0].intensity} puis ${list.at(-1).intensity} sur 10)`);
+      reasons.push(t("l'intensité monte ({from} puis {to} sur 10)", { from: list[0].intensity, to: list.at(-1).intensity }));
     }
     const max = Math.max(...list.map((p) => p.intensity));
-    if (max >= 7) reasons.push(`intensité forte (${max} sur 10)`);
+    if (max >= 7) reasons.push(t('intensité forte ({n} sur 10)', { n: max }));
     if (reasons.length) alerts.push({ key, count: list.length, reasons });
   }
   return alerts;
 }
 
 const average = (nums) => (nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null);
-const fmt1 = (n) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+const fmt1 = (n) => fmtNum(n, 1);
 
 /** Training load over the period, from ticked tasks and logged sessions. */
 export function loadSummary(data, from, to) {
@@ -81,30 +83,34 @@ export function painSummary(data, today, days = 30) {
   const load = loadSummary(data, from, today);
 
   const lines = [];
-  lines.push(`Résumé des douleurs du ${fmtShort(from)} au ${fmtShort(today)} (${days} jours)`);
-  lines.push(`Footballeur U20, né en ${p.birthYear}, ${p.heightCm} cm, ${fmt1(lastWeight)} kg. Postes : ${p.positions}.`);
-  const count = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
-  lines.push(`Activité sur la période : ${count(load.trainings, 'entraînement')}, ${count(load.matches, 'match')}, `
-    + `${count(load.homeSessions, 'séance')} à la maison, ${count(load.cardio, 'séance')} de cardio`
-    + `${load.fatigue ? `, fatigue moyenne ${fmt1(load.fatigue)} sur 10` : ''}.`);
+  lines.push(t('Résumé des douleurs du {from} au {to} ({days} jours)', { from: fmtShort(from), to: fmtShort(today), days }));
+  lines.push(t('Footballeur U20, né en {year}, {height} cm, {kg} kg. Postes : {positions}.', {
+    year: p.birthYear, height: p.heightCm, kg: fmt1(lastWeight), positions: p.positions }));
+  lines.push(t('Activité sur la période : {trainings}, {matches}, {home} à la maison, {cardio} de cardio', {
+    trainings: tn(load.trainings, '{n} entraînement', '{n} entraînements'),
+    matches: tn(load.matches, '{n} match', '{n} matchs'),
+    home: tn(load.homeSessions, '{n} séance', '{n} séances'),
+    cardio: tn(load.cardio, '{n} séance', '{n} séances'),
+  }) + (load.fatigue ? t(', fatigue moyenne {avg} sur 10', { avg: fmt1(load.fatigue) }) : '') + '.');
   lines.push('');
 
   if (!pains.length) {
-    lines.push('Aucune douleur notée sur la période.');
+    lines.push(t('Aucune douleur notée sur la période.'));
   }
+  const moment = (m) => (MOMENTS[m] ? t(MOMENTS[m]) : m);
   for (const [key, list] of groupBy(pains, painKey)) {
     const intensities = list.map((x) => x.intensity);
     const moments = [...groupBy(list, (x) => x.moment)].sort((a, b) => b[1].length - a[1].length);
     const min = Math.min(...intensities);
     const max = Math.max(...intensities);
-    const range = min === max ? `intensité ${min} sur 10`
-      : `intensité de ${min} à ${max} sur 10 (moyenne ${fmt1(average(intensities))})`;
-    lines.push(`${key} : ${list.length} fois, ${range}, le plus souvent ${MOMENTS[moments[0][0]] || moments[0][0]}.`);
+    const range = min === max ? t('intensité {n} sur 10', { n: min })
+      : t('intensité de {min} à {max} sur 10 (moyenne {avg})', { min, max, avg: fmt1(average(intensities)) });
+    lines.push(t('{key} : {n} fois, {range}, le plus souvent {moment}.', { key, n: list.length, range, moment: moment(moments[0][0]) }));
     for (const x of list) {
-      lines.push(`  ${fmtShort(x.date)} : ${x.intensity}/10, ${MOMENTS[x.moment] || x.moment}${x.note ? `. « ${x.note} »` : ''}`);
+      lines.push(`  ${fmtShort(x.date)} : ${x.intensity}/10, ${moment(x.moment)}${x.note ? `. « ${x.note} »` : ''}`);
     }
     lines.push('');
   }
-  lines.push('Notes prises dans mon appli de suivi personnelle. Ce ne sont pas des diagnostics.');
+  lines.push(t('Notes prises dans mon appli de suivi personnelle. Ce ne sont pas des diagnostics.'));
   return lines.join('\n');
 }

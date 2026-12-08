@@ -5,7 +5,9 @@ import { planWeek, weekToggles, progressOf } from '../planner.js';
 import { addDays, mondayOf, todayISO, fmtDate, fmtTime } from '../dates.js';
 import { esc, taskRow, bindTaskActions, downloadFile } from '../ui.js';
 import { buildWeekICS } from '../ics.js';
+import { t, tn } from '../i18n.js';
 
+// In French; shown with t().
 export const DAY_TYPE_LABELS = {
   match: 'Match', training: 'Entraînement', recovery: 'Récup', rest: 'Repos',
 };
@@ -14,33 +16,33 @@ function switchRow(name, label, checked) {
   return `
     <label class="switch">
       <input type="checkbox" role="switch" data-toggle="${name}" ${checked ? 'checked' : ''}>
-      <span>${esc(label)}</span>
+      <span>${esc(t(label))}</span>
     </label>`;
 }
 
 function timeInput(slot, value) {
-  return `<label class="inline-field">Heure
+  return `<label class="inline-field">${t('Heure')}
     <input type="time" data-time="${slot}" value="${esc(value)}"></label>`;
 }
 
 function dayBlock(day, weekStart, isToday, isOpen) {
   const info = [];
-  for (const s of day.shifts) info.push(`Taff ${fmtTime(s.start)} à ${fmtTime(s.end)}`);
-  if (day.transport) info.push(`Retour ${fmtTime(day.transport.home)}`);
-  info.push(`Coucher ${fmtTime(day.bedtime)}`);
+  for (const s of day.shifts) info.push(t('Taff {from} à {to}', { from: fmtTime(s.start), to: fmtTime(s.end) }));
+  if (day.transport) info.push(t('Retour {time}', { time: fmtTime(day.transport.home) }));
+  info.push(t('Coucher {time}', { time: fmtTime(day.bedtime) }));
   const transportSelect = day.transportOptions.length > 1 ? `
-    <label class="inline-field">Retour
+    <label class="inline-field">${t('Retour')}
       <select data-transport="${day.key}">
-        ${day.transportOptions.map((t, i) => `<option value="${i}" ${i === day.transportIndex ? 'selected' : ''}>
-          ${esc(t.label)}, ${fmtTime(t.home)}</option>`).join('')}
+        ${day.transportOptions.map((option, i) => `<option value="${i}" ${i === day.transportIndex ? 'selected' : ''}>
+          ${esc(t(option.label))}, ${fmtTime(option.home)}</option>`).join('')}
       </select>
     </label>` : '';
 
-  const real = day.tasks.filter((t) => t.type !== 'rest');
-  const done = real.filter((t) => t.status === 'done').length;
-  const sport = day.tasks.find((t) => ['football', 'match'].includes(t.type));
-  const title = sport ? `${sport.label}${sport.time ? ` à ${fmtTime(sport.time)}` : ''}`
-    : real.length ? 'Jour sans foot' : DAY_TYPE_LABELS[day.dayType];
+  const real = day.tasks.filter((task) => task.type !== 'rest');
+  const done = real.filter((task) => task.status === 'done').length;
+  const sport = day.tasks.find((task) => ['football', 'match'].includes(task.type));
+  const title = sport ? (sport.time ? t('{label} à {time}', { label: sport.label, time: fmtTime(sport.time) }) : sport.label)
+    : t(real.length ? 'Jour sans foot' : DAY_TYPE_LABELS[day.dayType]);
 
   // A row like a team-app event: date block, title, one line of details.
   // Tapping it opens the day (tasks, transport, Taff switch). Today is open by default.
@@ -53,16 +55,16 @@ function dayBlock(day, weekStart, isToday, isOpen) {
           <span class="day-row-text">
             <strong>${esc(title)}</strong>
             <span class="muted">${esc(info.join(', '))}</span>
-            ${day.warnings.length ? `<span class="warning">${day.warnings.length} alerte${day.warnings.length > 1 ? 's' : ''}</span>` : ''}
+            ${day.warnings.length ? `<span class="warning">${tn(day.warnings.length, '{n} alerte', '{n} alertes')}</span>` : ''}
           </span>
           <span class="day-row-count num${real.length && done === real.length ? ' is-done' : ''}">${real.length ? `${done}/${real.length}` : ''}</span>
         </summary>
         <div class="day-row-body">
           ${day.warnings.map((w) => `<p class="warning">${esc(w)}</p>`).join('')}
           ${transportSelect}
-          <ul class="tasks">${day.tasks.map((t) => taskRow(t, day, weekStart)).join('')}</ul>
+          <ul class="tasks">${day.tasks.map((task) => taskRow(task, day, weekStart)).join('')}</ul>
           <label class="switch small"><input type="checkbox" role="switch" data-work="${day.key}" ${day.work ? 'checked' : ''}>
-            <span>Taff ce jour-là</span></label>
+            <span>${t('Taff ce jour-là')}</span></label>
         </div>
       </details>
     </li>`;
@@ -83,18 +85,19 @@ export function renderWeek(el, { query, refresh }) {
 
   el.innerHTML = `
     <div class="week-nav">
-      <a class="round" href="#/semaine?w=${addDays(weekStart, -7)}" aria-label="Semaine précédente"><svg class="icon"><use href="#i-prev"/></svg></a>
+      <a class="round" href="#/semaine?w=${addDays(weekStart, -7)}" aria-label="${t('Semaine précédente')}"><svg class="icon"><use href="#i-prev"/></svg></a>
       <div>
-        <h1>Du ${fmtDate(weekStart, { day: 'numeric', month: 'short' })} au ${fmtDate(addDays(weekStart, 6), { day: 'numeric', month: 'short' })}</h1>
-        <p class="muted">${progress.done} tâche${progress.done > 1 ? 's' : ''} faite${progress.done > 1 ? 's' : ''} sur ${progress.total}${progress.skipped ? `, ${progress.skipped} sautée${progress.skipped > 1 ? 's' : ''}` : ''}</p>
+        <h1>${t('Du {from} au {to}', { from: fmtDate(weekStart, { day: 'numeric', month: 'short' }), to: fmtDate(addDays(weekStart, 6), { day: 'numeric', month: 'short' }) })}</h1>
+        <p class="muted">${t('{done} sur {total}', { done: tn(progress.done, '{n} tâche faite', '{n} tâches faites'), total: progress.total })}${
+          progress.skipped ? `, ${tn(progress.skipped, '{n} sautée', '{n} sautées')}` : ''}</p>
       </div>
-      <a class="round" href="#/semaine?w=${addDays(weekStart, 7)}" aria-label="Semaine suivante"><svg class="icon"><use href="#i-next"/></svg></a>
+      <a class="round" href="#/semaine?w=${addDays(weekStart, 7)}" aria-label="${t('Semaine suivante')}"><svg class="icon"><use href="#i-next"/></svg></a>
     </div>
-    ${weekStart !== mondayOf(today) ? `<a class="btn small ghost back-today" href="#/semaine">Revenir à cette semaine</a>` : ''}
-    ${toggles.stage ? '<p class="banner">Semaine de stage : le foot sera rare. Une séance sautée ne compte pas contre toi.</p>' : ''}
+    ${weekStart !== mondayOf(today) ? `<a class="btn small ghost back-today" href="#/semaine">${t('Revenir à cette semaine')}</a>` : ''}
+    ${toggles.stage ? `<p class="banner">${t('Semaine de stage : le foot sera rare. Une séance sautée ne compte pas contre toi.')}</p>` : ''}
 
     <details class="switches" data-day="switches" ${openDays.switches ? 'open' : ''}>
-      <summary>Matchs et entraînements de la semaine</summary>
+      <summary>${t('Matchs et entraînements de la semaine')}</summary>
       ${switchRow('u20Match', 'Match U20 samedi', toggles.u20Match)}
       ${toggles.u20Match ? timeInput('match-u20', times['match-u20'] || football['match-u20']?.start) : ''}
       ${switchRow('seniorsMatch', 'Convoqué en seniors dimanche', toggles.seniorsMatch)}
@@ -106,12 +109,9 @@ export function renderWeek(el, { query, refresh }) {
       ${days.map((d) => dayBlock(d, weekStart, d.date === today, openDays[d.date] ?? d.date === today)).join('')}
     </ol>
     <section>
-      <h2>Mettre la semaine dans le calendrier</h2>
-      <p class="muted">Sur l'iPhone, le menu de partage s'ouvre : choisis Calendrier (ou enregistre dans Fichiers puis ouvre le fichier). Calendrier propose d'ajouter les événements, avec des alarmes
-        (1 h avant le foot, 30 min avant le coucher). Choisis un calendrier à part, nommé par exemple « Prépa foot » :
-        tu pourras le vider facilement. Importe chaque semaine une seule fois, sinon tu auras des doublons.
-</p>
-      <button class="btn wide" data-ics>Exporter cette semaine (.ics)</button>
+      <h2>${t('Mettre la semaine dans le calendrier')}</h2>
+      <p class="muted">${t("Sur l'iPhone, le menu de partage s'ouvre : choisis Calendrier (ou enregistre dans Fichiers puis ouvre le fichier). Calendrier propose d'ajouter les événements, avec des alarmes (1 h avant le foot, 30 min avant le coucher). Choisis un calendrier à part, nommé par exemple « Prépa foot » : tu pourras le vider facilement. Importe chaque semaine une seule fois, sinon tu auras des doublons.")}</p>
+      <button class="btn wide" data-ics>${t('Exporter cette semaine (.ics)')}</button>
     </section>`;
 
   el.querySelector('[data-ics]').addEventListener('click', () => {
@@ -124,18 +124,18 @@ export function renderWeek(el, { query, refresh }) {
   }, true);
 
   el.addEventListener('change', (e) => {
-    const t = e.target;
+    const input = e.target;
     store.update(() => {
       const week = store.week(weekStart);
-      if (t.dataset.toggle) (week.toggles ??= {})[t.dataset.toggle] = t.checked;
-      if (t.dataset.time) (week.times ??= {})[t.dataset.time] = t.value;
-      if (t.dataset.transport) (week.transport ??= {})[t.dataset.transport] = Number(t.value);
-      if (t.dataset.work) (week.work ??= {})[t.dataset.work] = t.checked;
+      if (input.dataset.toggle) (week.toggles ??= {})[input.dataset.toggle] = input.checked;
+      if (input.dataset.time) (week.times ??= {})[input.dataset.time] = input.value;
+      if (input.dataset.transport) (week.transport ??= {})[input.dataset.transport] = Number(input.value);
+      if (input.dataset.work) (week.work ??= {})[input.dataset.work] = input.checked;
     });
     refresh();
   });
 
-  const findTask = (date, id) => days.find((d) => d.date === date)?.tasks.find((t) => t.id === id);
+  const findTask = (date, id) => days.find((d) => d.date === date)?.tasks.find((task) => task.id === id);
   bindTaskActions(el, findTask, refresh);
   return null;
 }

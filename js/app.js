@@ -10,6 +10,7 @@ import { initSync, startSync, setOnPulled, setOnLocked, handleAuthRedirect, need
 import { renderLogin } from './views/login.js';
 import { renderPrivacy } from './views/privacy.js';
 import { applyTheme, watchSystemTheme } from './theme.js';
+import { t, setLang } from './i18n.js';
 import { renderWeek } from './views/week.js';
 import { renderSettings } from './views/settings.js';
 import { renderLibrary } from './views/library.js';
@@ -32,7 +33,7 @@ const routes = {
 const OPEN_ROUTES = ['connexion', 'confidentialite']; // reachable without being signed in
 const DEFAULT_ROUTE = 'jour';
 
-// Title shown in the top bar for each screen.
+// Title shown in the top bar for each screen (in French, shown with t()).
 const TITLES = {
   jour: "Aujourd'hui", semaine: 'Semaine', seances: 'Séances', seance: 'Séance',
   suivi: 'Suivi', douleurs: 'Douleurs', reglages: 'Réglages',
@@ -53,7 +54,7 @@ const AUTH_LINK = /(^#|&)(access_token|error_description)=/;
 /** An invitation or "forgotten password" link: keep the session, then ask for a password. */
 async function finishAuthLink() {
   const redirect = await handleAuthRedirect();
-  if (redirect?.error) alert(redirect.error);
+  if (redirect?.error) alert(t(redirect.error));
   const target = redirect?.needsNewPassword ? `#/connexion?etape=mot-de-passe&type=${redirect.type || ''}` : '#/connexion';
   if (location.hash === target) route(); // same address: no hashchange event
   else location.hash = target;
@@ -67,7 +68,10 @@ export function route() {
     return;
   }
   const render = routes[name] || routes[DEFAULT_ROUTE];
-  applyTheme(store.get().settings.theme); // cheap; also covers data that just came from the other device
+  // Cheap; also covers settings that just came from the other device.
+  setLang(store.get().settings.language);
+  applyTheme(store.get().settings.theme);
+  translateShell();
   document.body.classList.toggle('is-login', name === 'connexion');
   if (cleanup) cleanup();
   // A fresh container each time, so old event listeners disappear with it.
@@ -76,7 +80,7 @@ export function route() {
   main.replaceChildren(el);
   cleanup = render(el, { arg, query, refresh: route }) || null;
 
-  document.getElementById('page-title').textContent = TITLES[name] || TITLES[DEFAULT_ROUTE];
+  document.getElementById('page-title').textContent = el.dataset.title || t(TITLES[name] || TITLES[DEFAULT_ROUTE]);
   document.querySelectorAll('[data-route]').forEach((a) => {
     a.toggleAttribute('aria-current', a.dataset.route === name || (name === 'seance' && a.dataset.route === 'seances'));
   });
@@ -90,27 +94,33 @@ function updateBadge() {
   const left = day.tasks.filter((t) => t.status === 'todo' && t.type !== 'rest').length;
   const tab = document.querySelector('.tabbar [data-route="jour"]');
   tab.querySelector('.badge')?.remove();
-  if (left) tab.insertAdjacentHTML('beforeend', `<span class="badge" aria-label="${left} à faire">${left}</span>`);
+  if (left) tab.insertAdjacentHTML('beforeend', `<span class="badge" aria-label="${esc(t('{n} à faire', { n: left }))}">${left}</span>`);
+}
+
+/** Texts of index.html (tab bar, buttons): data-t holds the French text, data-t-label the French aria-label. */
+function translateShell() {
+  document.querySelectorAll('[data-t]').forEach((node) => { node.textContent = t(node.dataset.t); });
+  document.querySelectorAll('[data-t-label]').forEach((node) => node.setAttribute('aria-label', t(node.dataset.tLabel)));
 }
 
 /** The "+" button: the most frequent entries, one tap away from any screen. */
 function openQuickAdd() {
   const glass = store.get().settings.water.glassMl;
   const actions = [
-    ['#/douleurs/nouvelle', 'Noter une douleur'],
-    ['water', `Boire un verre (+${glass} ml)`],
-    ['#/jour?v=bilan', 'Faire mon bilan du soir'],
-    ['#/suivi', 'Noter ma pesée'],
-    ['#/seances', 'Lancer une séance'],
+    ['#/douleurs/nouvelle', t('Noter une douleur')],
+    ['water', t('Boire un verre (+{n} ml)', { n: glass })],
+    ['#/jour?v=bilan', t('Faire mon bilan du soir')],
+    ['#/suivi', t('Noter ma pesée')],
+    ['#/seances', t('Lancer une séance')],
   ];
   const dialog = document.createElement('dialog');
   dialog.className = 'sheet';
   dialog.innerHTML = `
-    <h2>Ajouter</h2>
+    <h2>${t('Ajouter')}</h2>
     <div class="sheet-list">${actions.map(([target, label]) => `
       <button type="button" class="sheet-item" data-target="${esc(target)}">${esc(label)}</button>`).join('')}
     </div>
-    <button type="button" class="btn ghost wide" data-cancel>Fermer</button>`;
+    <button type="button" class="btn ghost wide" data-cancel>${t('Fermer')}</button>`;
   const close = () => { dialog.close(); dialog.remove(); };
   dialog.addEventListener('click', (e) => {
     const item = e.target.closest('[data-target]');
@@ -175,7 +185,7 @@ async function start() {
   setOnLocked(() => { location.hash = '#/connexion'; });
   // Data from the other device: redraw, except during a session (it would reset the timer).
   setOnPulled(() => {
-    toast('Données mises à jour depuis ton autre appareil');
+    toast(t('Données mises à jour depuis ton autre appareil'));
     if (!['seance', ...OPEN_ROUTES].includes(parseHash().name)) route();
   });
 

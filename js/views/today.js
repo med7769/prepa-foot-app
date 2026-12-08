@@ -8,6 +8,7 @@ import { esc, fmtLitres, taskRow, bindTaskActions, toast, newId } from '../ui.js
 import { DAY_TYPE_LABELS } from './week.js';
 import { painAlerts } from '../pain-rules.js';
 import { SORENESS_LABELS, MOOD_LABELS } from '../adapt.js';
+import { t } from '../i18n.js';
 
 function planFor(date, data) {
   return planWeek(mondayOf(date), data).find((d) => d.date === date);
@@ -16,14 +17,14 @@ function planFor(date, data) {
 /** The day as a list of timed events (like an agenda): time on the left, what on the right. */
 function agenda(day, settings) {
   const sport = day.tasks.find((t) => ['football', 'match'].includes(t.type) && t.status !== 'skipped');
-  const rows = [{ time: settings.sleep.wake, title: 'Lever' }];
-  if (day.morningBus) rows.push({ time: day.morningBus, title: 'Bus du matin' });
-  for (const s of day.shifts) rows.push({ time: s.start, title: 'Taff', sub: `jusqu'à ${fmtTime(s.end)}`, kind: 'work' });
-  if (day.transport) rows.push({ time: day.transport.home, title: 'Retour à la maison', sub: day.transport.label });
+  const rows = [{ time: settings.sleep.wake, title: t('Lever') }];
+  if (day.morningBus) rows.push({ time: day.morningBus, title: t('Bus du matin') });
+  for (const s of day.shifts) rows.push({ time: s.start, title: t('Taff'), sub: t("jusqu'à {time}", { time: fmtTime(s.end) }), kind: 'work' });
+  if (day.transport) rows.push({ time: day.transport.home, title: t('Retour à la maison'), sub: t(day.transport.label) });
   if (sport) {
-    rows.push({ time: sport.time, title: sport.label, sub: sport.end ? `jusqu'à ${fmtTime(sport.end)}` : '', kind: day.match ? 'match' : 'training' });
+    rows.push({ time: sport.time, title: sport.label, sub: sport.end ? t("jusqu'à {time}", { time: fmtTime(sport.end) }) : '', kind: day.match ? 'match' : 'training' });
   }
-  rows.push({ time: day.bedtime, title: 'Coucher', sub: day.matchTomorrow ? 'match demain' : '' });
+  rows.push({ time: day.bedtime, title: t('Coucher'), sub: day.matchTomorrow ? t('match demain') : '' });
   rows.sort((a, b) => a.time.localeCompare(b.time)); // "HH:MM" strings sort in time order
   return `<ol class="agenda">${rows.map((r) => `
     <li class="agenda-row${r.kind ? ` is-${r.kind}` : ''}">
@@ -32,12 +33,12 @@ function agenda(day, settings) {
     </li>`).join('')}</ol>`;
 }
 
-const PANELS = [['programme', 'Programme'], ['routine', 'Routine'], ['bilan', 'Bilan']];
+const PANELS = [['programme', 'Programme'], ['routine', 'Routine'], ['bilan', 'Bilan']]; // labels go through t()
 
 function checkRow(item, checked) {
   return `
     <li class="task" data-state="${checked ? 'done' : 'todo'}">
-      <button class="check" data-check="${esc(item.id)}" aria-pressed="${checked}" aria-label="Fait : ${esc(item.label)}"></button>
+      <button class="check" data-check="${esc(item.id)}" aria-pressed="${checked}" aria-label="${esc(t('Fait : {label}', { label: item.label }))}"></button>
       <div class="task-body"><span class="task-label">${esc(item.label)}</span>
         ${item.time ? `<span class="task-meta">${fmtTime(item.time)}</span>` : ''}</div>
     </li>`;
@@ -56,25 +57,27 @@ function choiceRow(field, options, selected, columns) {
 }
 
 function savedText(savedAt, what) {
-  if (!savedAt) return `${what} pas encore enregistré${what === 'Bilan' ? '' : 'e'}.`;
-  if (savedAt === 'auto') return `${what} enregistré${what === 'Bilan' ? '' : 'e'} automatiquement à minuit.`;
-  return `${what} enregistré${what === 'Bilan' ? '' : 'e'} à ${fmtTime(savedAt)}.`;
+  // Two sets of sentences, because "bilan" and "journée" do not agree the same way in French.
+  const day = what === 'Journée';
+  if (!savedAt) return t(day ? 'Journée pas encore enregistrée.' : 'Bilan pas encore enregistré.');
+  if (savedAt === 'auto') return t(day ? 'Journée enregistrée automatiquement à minuit.' : 'Bilan enregistré automatiquement à minuit.');
+  return t(day ? 'Journée enregistrée à {time}.' : 'Bilan enregistré à {time}.', { time: fmtTime(savedAt) });
 }
 
 function eveningSection(evening = {}) {
   return `
     <section id="bilan" class="evening">
-      <h2>Bilan du soir</h2>
-      <p class="muted">Deux secondes avant de dormir : demain s'adapte à ta réponse.</p>
-      <h3>Fatigue</h3>
+      <h2>${t('Bilan du soir')}</h2>
+      <p class="muted">${t("Deux secondes avant de dormir : demain s'adapte à ta réponse.")}</p>
+      <h3>${t('Fatigue')}</h3>
       ${choiceRow('fatigue', Array.from({ length: 10 }, (_, i) => [i + 1, String(i + 1)]), evening.fatigue, 5)}
-      <h3>Courbatures</h3>
-      ${choiceRow('soreness', SORENESS_LABELS.map((l, i) => [i, l]), evening.soreness, 4)}
-      <h3>Moral</h3>
-      ${choiceRow('mood', Object.entries(MOOD_LABELS).map(([v, l]) => [Number(v), l]), evening.mood, 3)}
-      <label class="field">Note (facultatif)
-        <textarea data-evening-note rows="2" placeholder="Ex. jambes lourdes après le bus">${esc(evening.note || '')}</textarea></label>
-      <button class="btn big" data-save-evening ${evening.fatigue ? '' : 'disabled'}>Enregistrer mon bilan</button>
+      <h3>${t('Courbatures')}</h3>
+      ${choiceRow('soreness', SORENESS_LABELS.map((l, i) => [i, t(l)]), evening.soreness, 4)}
+      <h3>${t('Moral')}</h3>
+      ${choiceRow('mood', Object.entries(MOOD_LABELS).map(([v, l]) => [Number(v), t(l)]), evening.mood, 3)}
+      <label class="field">${t('Note (facultatif)')}
+        <textarea data-evening-note rows="2" placeholder="${esc(t('Ex. jambes lourdes après le bus'))}">${esc(evening.note || '')}</textarea></label>
+      <button class="btn big" data-save-evening ${evening.fatigue ? '' : 'disabled'}>${t('Enregistrer mon bilan')}</button>
       <p class="muted save-status">${savedText(evening.savedAt, 'Bilan')}</p>
     </section>`;
 }
@@ -84,9 +87,9 @@ function weightReminder(data, date) {
   if (last && daysBetween(last, date) < 7) return '';
   return `
     <form class="inline-form" data-form="weight">
-      <label class="field">Pesée de la semaine (kg)
-        <input name="kg" type="text" inputmode="decimal" placeholder="67,5" required></label>
-      <button class="btn">Enregistrer</button>
+      <label class="field">${t('Pesée de la semaine (kg)')}
+        <input name="kg" type="text" inputmode="decimal" placeholder="${t('67,5')}" required></label>
+      <button class="btn">${t('Enregistrer')}</button>
     </form>`;
 }
 
@@ -116,12 +119,12 @@ export function renderToday(el, { query, refresh }) {
   el.innerHTML = `
     <div class="day-head-today">
       <h1>${fmtDate(date)}</h1>
-      <p class="day-summary"><span class="tag tag-${day.dayType}">${DAY_TYPE_LABELS[day.dayType]}</span>
-        ${esc(day.summary)}${day.work ? ' <span class="tag tag-work">Taff</span>' : ''}</p>
+      <p class="day-summary"><span class="tag tag-${day.dayType}">${t(DAY_TYPE_LABELS[day.dayType])}</span>
+        ${esc(day.summary)}${day.work ? ` <span class="tag tag-work">${t('Taff')}</span>` : ''}</p>
     </div>
 
-    <nav class="segments" aria-label="Parties de la journée">
-      ${PANELS.map(([id, label]) => `<a href="#/jour?v=${id}" ${id === active ? 'aria-current="page"' : ''}>${label}${
+    <nav class="segments" aria-label="${t('Parties de la journée')}">
+      ${PANELS.map(([id, label]) => `<a href="#/jour?v=${id}" ${id === active ? 'aria-current="page"' : ''}>${t(label)}${
         counts[id] ? ` <span class="badge">${counts[id]}</span>` : ''}</a>`).join('')}
     </nav>
 
@@ -129,31 +132,31 @@ export function renderToday(el, { query, refresh }) {
     ${panel('programme', `
       ${day.warnings.map((w) => `<p class="warning">${esc(w)}</p>`).join('')}
       ${painAlerts(data.logs.pains, date).map((a) => `<p class="warning">${esc(a.key)} : ${esc(a.reasons[0])}.
-        <a href="#/douleurs">Voir les douleurs</a></p>`).join('')}
-      ${eveningDue ? '<a class="btn ghost wide reminder" href="#/jour?v=bilan">Ton bilan du soir n\'est pas encore enregistré</a>' : ''}
+        <a href="#/douleurs">${t('Voir les douleurs')}</a></p>`).join('')}
+      ${eveningDue ? `<a class="btn ghost wide reminder" href="#/jour?v=bilan">${t("Ton bilan du soir n'est pas encore enregistré")}</a>` : ''}
       ${agenda(day, data.settings)}
-      ${day.adaptation.notes.length ? `<div class="banner adapt"><strong>Adapté selon ton bilan d'hier</strong>
+      ${day.adaptation.notes.length ? `<div class="banner adapt"><strong>${t("Adapté selon ton bilan d'hier")}</strong>
         ${day.adaptation.notes.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
-      ${day.matchTomorrow ? '<p class="banner">Match demain : prépare ton sac ce soir et couche-toi tôt.</p>' : ''}
-      ${day.key === 'mon' ? `<a class="btn ghost wide" href="#/suivi?w=${addDays(weekStart, -7)}">Récap de la semaine dernière</a>` : ''}
+      ${day.matchTomorrow ? `<p class="banner">${t('Match demain : prépare ton sac ce soir et couche-toi tôt.')}</p>` : ''}
+      ${day.key === 'mon' ? `<a class="btn ghost wide" href="#/suivi?w=${addDays(weekStart, -7)}">${t('Récap de la semaine dernière')}</a>` : ''}
 
       <section>
-        <h2>À faire</h2>
-        ${day.tasks.length ? `<ul class="tasks">${day.tasks.map((t) => taskRow(t, day, weekStart)).join('')}</ul>`
-          : '<p class="muted">Rien de prévu.</p>'}
+        <h2>${t('À faire')}</h2>
+        ${day.tasks.length ? `<ul class="tasks">${day.tasks.map((task) => taskRow(task, day, weekStart)).join('')}</ul>`
+          : `<p class="muted">${t('Rien de prévu.')}</p>`}
       </section>`)}
 
     ${panel('routine', `
     <section class="water">
-      <h2>Eau</h2>
-      <p><strong class="num">${fmtLitres(water)}</strong> sur ${fmtLitres(day.waterTargetMl)}
-        ${day.active ? '<span class="muted">(jour de foot)</span>' : ''}</p>
+      <h2>${t('Eau')}</h2>
+      <p>${t('{now} sur {target}', { now: `<strong class="num">${fmtLitres(water)}</strong>`, target: fmtLitres(day.waterTargetMl) })}
+        ${day.active ? `<span class="muted">${t('(jour de foot)')}</span>` : ''}</p>
       <div class="gauge" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
         <span style="width:${percent}%"></span></div>
       <div class="water-buttons">
         <button class="btn" data-water="${glass}">+${glass} ml</button>
         <button class="btn" data-water="500">+500 ml</button>
-        <button class="btn ghost" data-water="-${glass}" aria-label="Retirer ${glass} ml">−${glass}</button>
+        <button class="btn ghost" data-water="-${glass}" aria-label="${t('Retirer {n} ml', { n: glass })}">−${glass}</button>
       </div>
     </section>
 
@@ -164,16 +167,17 @@ export function renderToday(el, { query, refresh }) {
       </section>`).join('')}
 
     <section>
-      <h2>Sommeil</h2>
+      <h2>${t('Sommeil')}</h2>
       <div class="sleep-grid">
-        <label class="field">Couché hier à
+        <label class="field">${t('Couché hier à')}
           <input type="time" data-sleep="bedtime" value="${esc(log.bedtime || '')}"></label>
-        <label class="field">Réveil ce matin
+        <label class="field">${t('Réveil ce matin')}
           <input type="time" data-sleep="wake" value="${esc(log.wake || '')}"></label>
       </div>
-      <p class="muted">Objectif hier soir : ${fmtTime(yesterday.bedtime)}. Ce soir : ${fmtTime(day.bedtime)}${data.settings.sleep.notBefore ? `, pas avant ${fmtTime(data.settings.sleep.notBefore)}` : ''}.</p>
+      <p class="muted">${t('Objectif hier soir : {last}. Ce soir : {tonight}', { last: fmtTime(yesterday.bedtime), tonight: fmtTime(day.bedtime) })}${
+        data.settings.sleep.notBefore ? t(', pas avant {time}', { time: fmtTime(data.settings.sleep.notBefore) }) : ''}.</p>
     </section>
-    ${weightReminder(data, date) ? `<section><h2>Pesée</h2>${weightReminder(data, date)}</section>` : ''}`)}
+    ${weightReminder(data, date) ? `<section><h2>${t('Pesée')}</h2>${weightReminder(data, date)}</section>` : ''}`)}
 
     ${panel('bilan', `
     ${eveningSection(log.evening)}`)}
@@ -181,10 +185,9 @@ export function renderToday(el, { query, refresh }) {
 
     <!-- Outside the panels: the save button is under every tab, on phone and PC. -->
     <section class="save-day">
-      <button class="btn big" data-save-day>Enregistrer ma journée</button>
+      <button class="btn big" data-save-day>${t('Enregistrer ma journée')}</button>
       <p class="muted save-status">${savedText(log.savedAt, 'Journée')}
-        Tout ce que tu coches est déjà gardé au fur et à mesure ; ce bouton valide aussi ce qui est en cours de saisie.
-        À minuit, la journée est enregistrée toute seule et l'appli passe au lendemain.</p>
+        ${t("Tout ce que tu coches est déjà gardé au fur et à mesure ; ce bouton valide aussi ce qui est en cours de saisie. À minuit, la journée est enregistrée toute seule et l'appli passe au lendemain.")}</p>
     </section>`;
 
   /** Saves what is typed but not yet validated (time fields, note, weight). */
@@ -217,14 +220,14 @@ export function renderToday(el, { query, refresh }) {
     if (e.target.closest('[data-save-evening]')) {
       flushInputs();
       store.update(() => { store.day(date).evening.savedAt = nowHHMM(); });
-      toast('Bilan enregistré. Bonne nuit');
+      toast(t('Bilan enregistré. Bonne nuit'));
       refresh();
       return;
     }
     if (e.target.closest('[data-save-day]')) {
       flushInputs();
       store.update(() => { store.day(date).savedAt = nowHHMM(); });
-      toast(`Journée enregistrée à ${fmtTime(nowHHMM())}`);
+      toast(t('Journée enregistrée à {time}.', { time: fmtTime(nowHHMM()) }));
       refresh();
       return;
     }
@@ -252,20 +255,20 @@ export function renderToday(el, { query, refresh }) {
     const field = e.target.dataset.sleep;
     if (!field) return;
     store.update(() => { store.day(date)[field] = e.target.value; });
-    toast('Enregistré');
+    toast(t('Enregistré'));
   });
 
   el.addEventListener('submit', (e) => {
     e.preventDefault();
     const kg = Number(new FormData(e.target).get('kg').replace(',', '.'));
-    if (!kg || kg < 30 || kg > 200) { toast('Poids invalide'); return; }
+    if (!kg || kg < 30 || kg > 200) { toast(t('Poids invalide')); return; }
     store.update((d) => { d.logs.weights.push({ id: newId(), date, kg }); });
-    toast('Pesée enregistrée');
+    toast(t('Pesée enregistrée'));
     refresh();
   });
 
   const findTask = (taskDate, id) => (taskDate === date ? day : planFor(taskDate, data))
-    ?.tasks.find((t) => t.id === id);
+    ?.tasks.find((task) => task.id === id);
   bindTaskActions(el, findTask, refresh);
   return null;
 }

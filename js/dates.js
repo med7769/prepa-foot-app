@@ -1,6 +1,8 @@
 // Date and time helpers. Dates are stored as local "YYYY-MM-DD" strings,
 // times as "HH:MM" strings: easy to read in the exported JSON.
 
+import { getLang, locale } from './i18n.js';
+
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 export const DAY_NAMES = {
   mon: 'Lundi', tue: 'Mardi', wed: 'Mercredi', thu: 'Jeudi',
@@ -55,15 +57,16 @@ export function fromMin(min) {
   return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 }
 
-/** "19:40" -> "19h40", "05:00" -> "5h00" (French display). */
+/** "19:40" -> "19h40", "05:00" -> "5h00" in French; "19:40" in English. */
 export function fmtTime(hhmm) {
-  return hhmm ? hhmm.replace(':', 'h').replace(/^0(\d)/, '$1') : '';
+  if (!hhmm) return '';
+  return getLang() === 'en' ? hhmm : hhmm.replace(':', 'h').replace(/^0(\d)/, '$1');
 }
 
 export function fmtDate(iso, opts = { weekday: 'long', day: 'numeric', month: 'long' }) {
-  return parseISO(iso).toLocaleDateString('fr-FR', opts);
+  return parseISO(iso).toLocaleDateString(locale(), opts);
 }
 
 export function fmtShort(iso) {
-  return parseISO(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+  return parseISO(iso).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' });
 }

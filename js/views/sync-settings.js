@@ -4,65 +4,65 @@
 import * as sync from '../sync.js';
 import { MIN_PASSWORD } from '../crypto.js';
 import { esc, toast, choose } from '../ui.js';
-import { fmtDate } from '../dates.js';
+import { fmtDate, fmtTime } from '../dates.js';
+import { t } from '../i18n.js';
 
 const NO_AUTO = 'autocapitalize="off" autocorrect="off" spellcheck="false"';
 
 function when(iso) {
   const d = new Date(iso);
-  return `${fmtDate(iso.slice(0, 10), { day: 'numeric', month: 'long' })} à ${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`;
+  const time = fmtTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+  return t('{date} à {time}', { date: fmtDate(iso.slice(0, 10), { day: 'numeric', month: 'long' }), time });
 }
 
 function signedInBlock(s) {
   const backup = sync.getBackup();
   return `
-    <p>Connecté avec <strong>${esc(s.email)}</strong>. Tes données sont chiffrées sur l'appareil et synchronisées
-      quelques secondes après chaque saisie, et à chaque ouverture de l'appli.</p>
-    <p class="${s.lastError ? 'warning' : 'muted'}">${s.lastError ? esc(s.lastError)
-      : s.lastSyncAt ? `Dernière synchro le ${when(s.lastSyncAt)}.` : 'Pas encore synchronisé.'}</p>
+    <p>${t("Connecté avec {email}. Tes données sont chiffrées sur l'appareil et synchronisées quelques secondes après chaque saisie, et à chaque ouverture de l'appli.", { email: `<strong>${esc(s.email)}</strong>` })}</p>
+    <p class="${s.lastError ? 'warning' : 'muted'}">${s.lastError ? esc(t(s.lastError))
+      : s.lastSyncAt ? t('Dernière synchro le {when}.', { when: when(s.lastSyncAt) }) : t('Pas encore synchronisé.')}</p>
     <div class="button-row">
-      <button class="btn" data-account="sync">Synchroniser maintenant</button>
-      <button class="btn ghost" data-account="signout">Se déconnecter</button>
+      <button class="btn" data-account="sync">${t('Synchroniser maintenant')}</button>
+      <button class="btn ghost" data-account="signout">${t('Se déconnecter')}</button>
     </div>
     <details class="json-block">
-      <summary>Changer de mot de passe</summary>
+      <summary>${t('Changer de mot de passe')}</summary>
       <form data-form="change-password">
-        <label class="field">Mot de passe actuel
+        <label class="field">${t('Mot de passe actuel')}
           <input name="current" type="password" autocomplete="current-password" ${NO_AUTO} required></label>
-        <label class="field">Nouveau mot de passe (au moins ${MIN_PASSWORD} caractères)
+        <label class="field">${t('Nouveau mot de passe (au moins {n} caractères)', { n: MIN_PASSWORD })}
           <input name="next" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" ${NO_AUTO} required></label>
-        <label class="field">Encore une fois
+        <label class="field">${t('Encore une fois')}
           <input name="confirm" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" ${NO_AUTO} required></label>
-        <button class="btn">Changer</button>
+        <button class="btn">${t('Changer')}</button>
       </form>
-      <p class="muted">Tes autres appareils te demanderont de te reconnecter avec le nouveau.</p>
+      <p class="muted">${t('Tes autres appareils te demanderont de te reconnecter avec le nouveau.')}</p>
     </details>
-    ${backup ? `<p class="muted">Sauvegarde de cet appareil gardée le ${when(backup.savedAt)} (${esc(backup.why)}).</p>
-      <button class="btn ghost" data-account="restore">Restaurer cette sauvegarde</button>` : ''}
-    <p><a href="#/confidentialite">Tes données et ta vie privée</a></p>
-    <button class="btn danger" data-account="delete">Supprimer mon compte</button>`;
+    ${backup ? `<p class="muted">${t('Sauvegarde de cet appareil gardée le {when} ({why}).', { when: when(backup.savedAt), why: esc(t(backup.why)) })}</p>
+      <button class="btn ghost" data-account="restore">${t('Restaurer cette sauvegarde')}</button>` : ''}
+    <p><a href="#/confidentialite">${t('Tes données et ta vie privée')}</a></p>
+    <button class="btn danger" data-account="delete">${t('Supprimer mon compte')}</button>`;
 }
 
 export function renderSyncSection(box, refresh) {
   const s = sync.status();
   if (!s.available) { box.remove(); return; }
-  box.innerHTML = `<h2>Compte</h2>${s.signedIn ? signedInBlock(s) : `
-    <p>Tu utilises l'appli sans compte : tes données restent sur cet appareil.
-      Avec un compte, tu les retrouves sur ton téléphone et ton ordinateur, chiffrées.</p>
-    <a class="btn" href="#/connexion">Se connecter</a>`}`;
+  box.innerHTML = s.signedIn ? signedInBlock(s) : `
+    <p>${t("Tu utilises l'appli sans compte : tes données restent sur cet appareil. Avec un compte, tu les retrouves sur ton téléphone et ton ordinateur, chiffrées.")}</p>
+    <a class="btn" href="#/connexion">${t('Se connecter')}</a>`;
 
   box.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = new FormData(e.target);
     const btn = e.target.querySelector('button');
-    if (data.get('next') !== data.get('confirm')) { alert('Les deux nouveaux mots de passe ne sont pas identiques.'); return; }
+    if (data.get('next') !== data.get('confirm')) { alert(t('Les deux nouveaux mots de passe ne sont pas identiques.')); return; }
     btn.disabled = true;
     try {
       await sync.changePassword(data.get('current'), data.get('next'));
-      toast('Mot de passe changé');
+      toast(t('Mot de passe changé'));
       refresh();
     } catch (err) {
-      alert(err.message);
+      alert(t(err.message));
       btn.disabled = false;
     }
   });
@@ -74,37 +74,37 @@ export function renderSyncSection(box, refresh) {
     if (action === 'sync') {
       btn.disabled = true;
       const result = await sync.syncNow();
-      toast(result === 'error' ? 'Synchro impossible' : 'Synchronisé');
+      toast(result === 'error' ? t('Synchro impossible') : t('Synchronisé'));
       refresh();
     }
     if (action === 'signout') {
       const { pending } = sync.status();
-      const choice = await choose('Se déconnecter', [
-        { label: 'Effacer mes données de cet appareil', value: 'wipe' },
-        { label: 'Garder mes données ici', value: 'keep' },
+      const choice = await choose(t('Se déconnecter'), [
+        { label: t('Effacer mes données de cet appareil'), value: 'wipe' },
+        { label: t('Garder mes données ici'), value: 'keep' },
       ], {
         columns: 1,
-        text: `${pending ? 'Attention : tes derniers changements ne sont pas encore envoyés. ' : ''}`
-          + 'Sur un appareil partagé, efface tes données : elles restent dans ton compte.',
+        text: `${pending ? `${t('Attention : tes derniers changements ne sont pas encore envoyés.')} ` : ''}`
+          + t('Sur un appareil partagé, efface tes données : elles restent dans ton compte.'),
       });
       if (!choice) return;
       await sync.signOut({ wipe: choice === 'wipe' });
       location.hash = '#/connexion';
     }
-    if (action === 'restore' && confirm('Remplacer les données actuelles par la sauvegarde ? Elle sera aussi envoyée en ligne.')) {
+    if (action === 'restore' && confirm(t('Remplacer les données actuelles par la sauvegarde ? Elle sera aussi envoyée en ligne.'))) {
       sync.restoreBackup();
-      toast('Sauvegarde restaurée');
+      toast(t('Sauvegarde restaurée'));
       refresh();
     }
     if (action === 'delete'
-      && confirm('Supprimer ton compte ? La copie en ligne est effacée tout de suite et ne peut pas être récupérée. Les données de cet appareil restent.')
-      && confirm('Dernière confirmation : supprimer ton compte ?')) {
+      && confirm(t('Supprimer ton compte ? La copie en ligne est effacée tout de suite et ne peut pas être récupérée. Les données de cet appareil restent.'))
+      && confirm(t('Dernière confirmation : supprimer ton compte ?'))) {
       try {
         await sync.deleteAccount();
-        toast('Compte supprimé');
+        toast(t('Compte supprimé'));
         refresh();
       } catch (err) {
-        alert(err.message);
+        alert(t(err.message));
       }
     }
   });

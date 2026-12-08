@@ -7,6 +7,7 @@ import { planWeek } from '../planner.js';
 import { todayISO } from '../dates.js';
 import { esc, setTaskStatus, logSession, toast } from '../ui.js';
 import { fmtTarget } from './library.js';
+import { t } from '../i18n.js';
 
 /** Duration in seconds for timed exercises ("30" s, "2" min, "25-35" min -> 25 min). */
 export function durationOf(ex) {
@@ -40,7 +41,7 @@ export function renderSession(el, { arg, query }) {
   const data = store.get();
   const circuit = data.circuits.find((c) => c.id === arg);
   if (!circuit) {
-    el.innerHTML = '<p>Séance introuvable.</p><a class="btn" href="#/seances">Retour aux séances</a>';
+    el.innerHTML = `<p>${t('Séance introuvable.')}</p><a class="btn" href="#/seances">${t('Retour aux séances')}</a>`;
     return null;
   }
 
@@ -101,14 +102,14 @@ export function renderSession(el, { arg, query }) {
     let type = 'workout';
     if (taskRef) {
       const [weekStart, taskDate, taskId] = taskRef.split('|');
-      const task = planWeek(weekStart, data).find((d) => d.date === taskDate)?.tasks.find((t) => t.id === taskId);
+      const task = planWeek(weekStart, data).find((d) => d.date === taskDate)?.tasks.find((x) => x.id === taskId);
       if (task) {
         setTaskStatus(weekStart, task, taskDate, 'done');
         type = task.type;
       }
     }
-    logSession({ date, circuit: circuit.id, type, label: circuit.name, fatigue });
-    toast('Séance enregistrée');
+    logSession({ date, circuit: circuit.id, type, label: t(circuit.name), fatigue });
+    toast(t('Séance enregistrée'));
     location.hash = taskRef ? '#/jour' : '#/seances';
   }
 
@@ -116,29 +117,30 @@ export function renderSession(el, { arg, query }) {
     const step = steps[index];
     if (phase === 'done') {
       el.innerHTML = `
-        <h1>${esc(circuit.name)} : terminé</h1>
-        <p>Ta fatigue maintenant, de 1 (très facile) à 10 (épuisé) ?</p>
+        <h1>${esc(t('{name} : terminé', { name: t(circuit.name) }))}</h1>
+        <p>${t('Ta fatigue maintenant, de 1 (très facile) à 10 (épuisé) ?')}</p>
         <div class="choice-grid" style="--cols:5">
           ${Array.from({ length: 10 }, (_, i) => `<button class="btn ghost" data-fatigue="${i + 1}">${i + 1}</button>`).join('')}
         </div>
-        <button class="btn ghost wide" data-fatigue="">Enregistrer sans la fatigue</button>`;
+        <button class="btn ghost wide" data-fatigue="">${t('Enregistrer sans la fatigue')}</button>`;
       return;
     }
 
     const ex = step.ex;
     const exerciseCount = circuit.exercises.length;
-    const header = `<p class="muted">Exercice ${step.exIndex + 1} sur ${exerciseCount}, série ${step.set} sur ${ex.sets}</p>`;
+    const header = `<p class="muted">${t('Exercice {ex} sur {exCount}, série {set} sur {sets}', {
+      ex: step.exIndex + 1, exCount: exerciseCount, set: step.set, sets: ex.sets })}</p>`;
 
     if (phase === 'rest') {
       const upcoming = steps[index + 1];
       el.innerHTML = `
         ${header}
-        <h1>Repos</h1>
+        <h1>${t('Repos')}</h1>
         <p class="clock num" data-clock>${fmtClock(circuit.rest)}</p>
-        <p class="muted">Ensuite : ${esc(upcoming.ex.name)}, série ${upcoming.set}</p>
+        <p class="muted">${esc(t('Ensuite : {name}, série {set}', { name: t(upcoming.ex.name), set: upcoming.set }))}</p>
         <div class="button-row">
           <button class="btn ghost" data-act="more">+15 s</button>
-          <button class="btn" data-act="next">Passer le repos</button>
+          <button class="btn" data-act="next">${t('Passer le repos')}</button>
         </div>`;
       return;
     }
@@ -146,16 +148,16 @@ export function renderSession(el, { arg, query }) {
     const seconds = durationOf(ex);
     el.innerHTML = `
       ${header}
-      <h1 class="exercise-name">${esc(ex.name)}</h1>
+      <h1 class="exercise-name">${esc(t(ex.name))}</h1>
       <p class="target num">${esc(fmtTarget({ ...ex, sets: 1 }))}</p>
-      ${ex.note ? `<p class="muted">${esc(ex.note)}</p>` : ''}
+      ${ex.note ? `<p class="muted">${esc(t(ex.note))}</p>` : ''}
       ${seconds ? `
         <p class="clock num" data-clock>${fmtClock(seconds)}</p>
-        <button class="btn ghost wide" data-act="chrono">Lancer le chrono${ex.perSide ? ' (un côté)' : ''}</button>` : ''}
-      <button class="btn big" data-act="set-done">Série terminée</button>
+        <button class="btn ghost wide" data-act="chrono">${t('Lancer le chrono')}${ex.perSide ? ` ${t('(un côté)')}` : ''}</button>` : ''}
+      <button class="btn big" data-act="set-done">${t('Série terminée')}</button>
       <div class="button-row">
-        <button class="btn small ghost" data-act="skip">Passer cet exercice</button>
-        <a class="btn small ghost" href="#/seances">Quitter</a>
+        <button class="btn small ghost" data-act="skip">${t('Passer cet exercice')}</button>
+        <a class="btn small ghost" href="#/seances">${t('Quitter')}</a>
       </div>`;
   }
 

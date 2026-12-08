@@ -3,6 +3,7 @@
 import * as store from '../storage.js';
 import { fmtDate } from '../dates.js';
 import { esc } from '../ui.js';
+import { t, tn } from '../i18n.js';
 
 const UNIT_LABELS = { reps: '', s: 's', min: 'min' };
 
@@ -11,7 +12,7 @@ export function fmtTarget(ex) {
   const unit = ex.unit in UNIT_LABELS ? UNIT_LABELS[ex.unit] : ex.unit;
   const amount = [ex.reps, unit].filter(Boolean).join(' ');
   const sets = ex.sets > 1 ? `${ex.sets} × ` : '';
-  return `${sets}${amount}${ex.perSide ? ' par côté' : ''}`;
+  return `${sets}${amount}${ex.perSide ? ` ${t('par côté')}` : ''}`;
 }
 
 export function lastDone(circuitId, sessions) {
@@ -25,11 +26,10 @@ export function renderLibrary(el) {
 
   el.innerHTML = `
 
-    <p class="muted">Sans salle ni poids : un tapis, un élastique, le jardin ou le parc.
-      Repos indiqué entre chaque série.</p>
+    <p class="muted">${t('Sans salle ni poids : un tapis, un élastique, le jardin ou le parc. Repos indiqué entre chaque série.')}</p>
     ${groups.map((group) => `
       <section>
-        <h2>${esc(group)}</h2>
+        <h2>${esc(t(group))}</h2>
         <ul class="circuit-list">
           ${data.circuits.filter((c) => c.group === group).map((c) => {
             const last = lastDone(c.id, data.logs.sessions);
@@ -37,23 +37,25 @@ export function renderLibrary(el) {
             <li>
               <details>
                 <summary>
-                  <span class="task-label">${esc(c.name)}</span>
-                  <span class="task-meta">${c.exercises.length} exercice${c.exercises.length > 1 ? 's' : ''}${c.rest ? `, repos ${c.rest} s` : ''}${last ? `, fait le ${fmtDate(last, { day: 'numeric', month: 'short' })}` : ''}</span>
+                  <span class="task-label">${esc(t(c.name))}</span>
+                  <span class="task-meta">${tn(c.exercises.length, '{n} exercice', '{n} exercices')}${
+                    c.rest ? t(', repos {n} s', { n: c.rest }) : ''}${
+                    last ? t(', fait le {date}', { date: fmtDate(last, { day: 'numeric', month: 'short' }) }) : ''}</span>
                 </summary>
                 <ol class="exercise-list">
                   ${c.exercises.map((ex) => `
                     <li>
-                      <strong>${esc(ex.name)}</strong> <span class="num">${esc(fmtTarget(ex))}</span>
-                      ${ex.note ? `<br><span class="muted">${esc(ex.note)}</span>` : ''}
-                      ${ex.progression ? `<br><span class="muted">Progression : ${esc(ex.progression)}</span>` : ''}
+                      <strong>${esc(t(ex.name))}</strong> <span class="num">${esc(fmtTarget(ex))}</span>
+                      ${ex.note ? `<br><span class="muted">${esc(t(ex.note))}</span>` : ''}
+                      ${ex.progression ? `<br><span class="muted">${esc(t('Progression : {text}', { text: t(ex.progression) }))}</span>` : ''}
                     </li>`).join('')}
                 </ol>
-                <a class="btn wide" href="#/seance/${encodeURIComponent(c.id)}">Démarrer</a>
+                <a class="btn wide" href="#/seance/${encodeURIComponent(c.id)}">${t('Démarrer')}</a>
               </details>
             </li>`;
           }).join('')}
         </ul>
       </section>`).join('')}
-    <p class="muted">Tu peux changer les séries, répétitions et temps de repos dans Réglages.</p>`;
+    <p class="muted">${t('Tu peux changer les séries, répétitions et temps de repos dans Réglages.')}</p>`;
   return null;
 }

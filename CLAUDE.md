@@ -11,7 +11,9 @@
 
 ## Conventions
 - Stack : HTML/CSS/JS sans framework, modules ES natifs, pas de build, pas de dépendance.
-- Interface en français, code et commentaires en anglais.
+- Interface en français (traduite en anglais), code et commentaires en anglais. Tout texte affiché passe
+  par `t('texte en français')` (`js/i18n.js`) ; son anglais va dans `js/lang-en.js`. Une phrase sans
+  traduction reste en français. Les données sauvegardées (libellés, zones de douleur) restent en français.
 - Code simple et lisible : expliquer les choix en 1-2 phrases, pas de sur-ingénierie.
 - Mobile-first, mode sombre, gros boutons (au moins 52 px de haut), utilisable d'une main.
 - Aucune valeur en dur : tout part de `data/defaults.json` et se modifie dans Réglages.
@@ -35,7 +37,10 @@
   coucher, objectif d'eau, alertes). C'est ce qui est testé.
 - `js/storage.js` : lecture/écriture de l'objet de données, export/import.
 - `js/ui.js` : petits composants partagés (ligne de tâche, dialogues, toast).
-- `js/views/*.js` : un fichier par écran.
+- `js/views/*.js` : un fichier par écran. Réglages : liste de rubriques (`#/reglages`), une page par
+  rubrique (`#/reglages/apparence`, `#/reglages/langue`...).
+- `js/theme.js` : mode sombre/clair/auto et palettes (fond + couleur des boutons), `settings.theme`.
+  `js/theme-boot.js` applique le dernier thème et la langue avant l'affichage.
 - `sw.js` : cache hors ligne. **Tout nouveau fichier doit être ajouté à `FILES` et `VERSION`
   incrémentée**, sinon il ne marchera pas hors ligne.
 
