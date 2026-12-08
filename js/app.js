@@ -9,6 +9,7 @@ import { esc, toast } from './ui.js';
 import { initSync, startSync, setOnPulled, setOnLocked, handleAuthRedirect, needsSignIn, mustSignIn } from './sync.js';
 import { renderLogin } from './views/login.js';
 import { renderPrivacy } from './views/privacy.js';
+import { applyTheme, watchSystemTheme } from './theme.js';
 import { renderWeek } from './views/week.js';
 import { renderSettings } from './views/settings.js';
 import { renderLibrary } from './views/library.js';
@@ -66,6 +67,7 @@ export function route() {
     return;
   }
   const render = routes[name] || routes[DEFAULT_ROUTE];
+  applyTheme(store.get().settings.theme); // cheap; also covers data that just came from the other device
   document.body.classList.toggle('is-login', name === 'connexion');
   if (cleanup) cleanup();
   // A fresh container each time, so old event listeners disappear with it.
@@ -160,6 +162,7 @@ async function start() {
   window.appDefaults = defaults; // used by the "reset" button in settings
   store.save();
   store.requestPersistence();
+  watchSystemTheme(() => store.get().settings.theme);
   window.addEventListener('hashchange', route);
   document.querySelector('[data-quick-add]').addEventListener('click', openQuickAdd);
   if (closePastDays(store.get(), todayISO())) store.save();

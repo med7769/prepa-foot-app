@@ -5,6 +5,7 @@
     "publishableKey": "sb_publishable_GSkRAxjW8myiaaVzdfTCrg_0QK2Bz8I"
   },
   "settings": {
+    "theme": { "mode": "sombre", "sombre": "vert-nuit", "clair": "blanc" },
     "profile": {
       "birthYear": 2006,
       "heightCm": 178,

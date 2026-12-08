@@ -7,6 +7,7 @@ import { todayISO, fmtDate, fmtTime } from '../dates.js';
 import { esc, toast, downloadFile } from '../ui.js';
 import { parseICS } from '../work-ics.js';
 import { renderSyncSection } from './sync-settings.js';
+import { MODES, BACKGROUNDS, DEFAULT_THEME, applyTheme } from '../theme.js';
 
 /** Replaces the saved work shifts with those of an .ics file. Returns true if it worked. */
 function importShifts(text) {
@@ -18,6 +19,28 @@ function importShifts(text) {
   store.update((d) => { d.work = { shifts, importedAt: new Date().toISOString() }; });
   toast(`${shifts.length} créneaux importés`);
   return true;
+}
+
+/** Dark / light / like the phone, then the background colour of the mode(s) in use. */
+function themeSection(data) {
+  const theme = { ...DEFAULT_THEME, ...data.settings.theme };
+  const shown = theme.mode === 'auto' ? ['sombre', 'clair'] : [theme.mode];
+  return `
+    <section class="settings-group">
+      <h2>Apparence</h2>
+      <div class="choice-grid" style="--cols:3">
+        ${MODES.map(([value, label]) => `<button type="button" class="btn ghost" data-theme-mode="${value}"
+          aria-pressed="${theme.mode === value}">${label}</button>`).join('')}
+      </div>
+      ${shown.map((mode) => `
+        <h3 class="swatch-title">Couleur du fond${shown.length > 1 ? `, mode ${mode}` : ''}</h3>
+        <div class="swatches">
+          ${Object.entries(BACKGROUNDS[mode]).map(([id, p]) => `
+            <button type="button" class="swatch" data-theme-bg="${mode}:${id}" aria-pressed="${theme[mode] === id}">
+              <span class="swatch-color" style="--swatch:${p.bg};--swatch-2:${p.surface2}"></span>${p.label}
+            </button>`).join('')}
+        </div>`).join('')}
+    </section>`;
 }
 
 function workSection(data) {
@@ -116,6 +139,7 @@ export function renderSettings(el, { refresh }) {
   el.innerHTML = `
 
     <section class="settings-group" id="sync"></section>
+    ${themeSection(data)}
     ${SECTIONS.map(([title, fields]) => `
       <section class="settings-group"><h2>${title}</h2>${fields.map((f) => field(f, data)).join('')}</section>`).join('')}
 
@@ -185,6 +209,20 @@ export function renderSettings(el, { refresh }) {
 
   el.addEventListener('click', async (e) => {
     const btn = e.target.closest('button');
+    if (btn?.dataset.themeMode || btn?.dataset.themeBg) {
+      store.update((d) => {
+        const theme = { ...DEFAULT_THEME, ...d.settings.theme };
+        if (btn.dataset.themeMode) theme.mode = btn.dataset.themeMode;
+        if (btn.dataset.themeBg) {
+          const [mode, id] = btn.dataset.themeBg.split(':');
+          theme[mode] = id;
+        }
+        d.settings.theme = theme;
+      });
+      applyTheme(store.get().settings.theme);
+      refresh();
+      return;
+    }
     if (!btn) return;
     if (btn.dataset.action === 'fetch-work') {
       const url = el.querySelector('[data-path="settings.workCalendarUrl"]').value.trim()
