@@ -37,7 +37,7 @@ export function weekSummary(weekStart, data) {
     progress,
     trainings: done('football'),
     matches: done('match'),
-    homeSessions: tasks.filter((t) => ['strength', 'prevention', 'technique', 'recovery'].includes(t.type) && t.status === 'done').length,
+    homeSessions: tasks.filter((t) => ['strength', 'prevention', 'technique', 'recovery', 'gym', 'run'].includes(t.type) && t.status === 'done').length,
     skipped: skipped.map((task) => t(SKIP_LABELS[task.reason] || task.reason || 'sans raison')),
     eveningsLogged: evenings.length,
     fatigue: average(evenings.map((e) => e.fatigue)),
@@ -63,7 +63,7 @@ function summaryLines(s) {
     total: s.progress.total,
     trainings: tn(s.trainings, '{n} entraînement', '{n} entraînements'),
     matches: tn(s.matches, '{n} match', '{n} matchs'),
-    home: tn(s.homeSessions, '{n} séance à la maison', '{n} séances à la maison'),
+    home: tn(s.homeSessions, '{n} séance perso', '{n} séances perso'),
   }));
   if (s.skipped.length) lines.push(`${tn(s.skipped.length, '{n} sautée', '{n} sautées')} (${s.skipped.join(', ')}).`);
   if (s.fatigue !== null) {

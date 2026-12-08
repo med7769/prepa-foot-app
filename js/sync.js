@@ -274,7 +274,7 @@ export async function signIn(email, password) {
   keepSession(json);
   if (temporary || !json.user.user_metadata?.pf_ready) return { needsNewPassword: true };
   await storeKey({ key: account.key, keyId: account.keyId });
-  syncNow();
+  await syncNow(); // the data of the account first, so a known player is not asked to create a prépa
   return { needsNewPassword: false };
 }
 

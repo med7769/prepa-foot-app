@@ -18,11 +18,18 @@ function planFor(date, data) {
 function agenda(day, settings) {
   const sport = day.tasks.find((t) => ['football', 'match'].includes(t.type) && t.status !== 'skipped');
   const rows = [{ time: settings.sleep.wake, title: t('Lever') }];
-  if (day.morningBus) rows.push({ time: day.morningBus, title: t('Bus du matin') });
+  if (day.morningBus) rows.push({ time: day.morningBus, title: t(day.leaveLabel || 'Bus du matin') });
+  for (const b of day.busy) {
+    rows.push({ time: b.start, title: t(b.kind === 'travail' ? 'Travail' : 'Cours'), sub: t("jusqu'à {time}", { time: fmtTime(b.end) }), kind: b.kind === 'travail' ? 'work' : '' });
+  }
   for (const s of day.shifts) rows.push({ time: s.start, title: t('Taff'), sub: t("jusqu'à {time}", { time: fmtTime(s.end) }), kind: 'work' });
   if (day.transport) rows.push({ time: day.transport.home, title: t('Retour à la maison'), sub: t(day.transport.label) });
   if (sport) {
     rows.push({ time: sport.time, title: sport.label, sub: sport.end ? t("jusqu'à {time}", { time: fmtTime(sport.end) }) : '', kind: day.match ? 'match' : 'training' });
+  }
+  // Sessions with a time (prépa made with the questionnaire).
+  for (const task of day.tasks.filter((x) => x.time && x !== sport && x.status !== 'skipped' && !['football', 'match'].includes(x.type))) {
+    rows.push({ time: task.time, title: task.label, sub: task.duration ? t('{n} min', { n: task.duration }) : '', kind: 'training' });
   }
   rows.push({ time: day.bedtime, title: t('Coucher'), sub: day.matchTomorrow ? t('match demain') : '' });
   rows.sort((a, b) => a.time.localeCompare(b.time)); // "HH:MM" strings sort in time order

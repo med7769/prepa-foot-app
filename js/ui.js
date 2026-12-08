@@ -66,7 +66,7 @@ const SKIP_REASONS = [
 ];
 
 // Task types after which we ask for the fatigue level.
-const EFFORT_TYPES = ['football', 'match', 'strength', 'technique', 'prevention', 'cardio'];
+const EFFORT_TYPES = ['football', 'match', 'strength', 'technique', 'prevention', 'cardio', 'gym', 'run'];
 
 export async function downloadFile(filename, content, type) {
   // On the phone, a download does nothing in the installed app: open the share

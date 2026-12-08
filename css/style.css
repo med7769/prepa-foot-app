@@ -476,3 +476,40 @@ body.is-login main { max-width: 440px; margin: 0 auto; padding-top: calc(env(saf
   color: var(--accent-ink); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer;
 }
 .choice-grid .btn[data-lang][aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+
+/* ---------- "Ma prépa" questionnaire ---------- */
+
+.view-creer-prepa h1 { font-size: 1.8rem; margin: 4px 0 8px; }
+.view-creer-prepa h2 { font-size: 1.05rem; margin: 22px 0 10px; }
+.view-creer-prepa .btn.big { margin-top: 20px; }
+.view-creer-prepa > .btn.ghost.wide { margin-top: 10px; }
+.choice-list { display: grid; gap: 8px; }
+.choice-list .btn { justify-content: flex-start; text-align: left; padding: 12px 18px; }
+.choice-list .btn[aria-pressed="true"], .view-creer-prepa .choice-grid .btn[aria-pressed="true"] {
+  background: var(--accent); color: var(--accent-text);
+}
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.slot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; align-items: center; }
+.slot-label { grid-column: 1 / -1; font-weight: 600; }
+.slot-row select { grid-column: 1 / -1; }
+.timetable { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; align-items: center; margin: 14px 0; }
+.timetable > strong { font-size: 0.9rem; color: var(--muted); }
+.timetable-day { font-weight: 600; font-size: 0.9rem; }
+.timetable-pair { display: grid; gap: 4px; }
+.timetable input { min-height: 44px; min-width: 0; width: 100%; padding: 0 6px; font-size: 0.95rem; }
+.recap-week { list-style: none; padding: 0; margin: 14px 0; background: var(--surface); border-radius: var(--radius); }
+.recap-week li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 12px 14px; }
+.recap-week li + li { border-top: 1px solid var(--line); }
+.wide-link { display: block; width: 100%; margin-top: 14px; }
+/* Small phones: the day name goes on its own line above its times. */
+@media (max-width: 379px) {
+  .timetable { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .timetable > span:first-child { display: none; }
+  .timetable-day { grid-column: 1 / -1; margin-top: 6px; }
+}
+@media (min-width: 600px) {
+  .timetable-pair { grid-template-columns: 1fr 1fr; }
+  .slot-row { grid-template-columns: 1.2fr 1fr 1fr; }
+  .slot-row select { grid-column: auto; }
+}
+body.is-login main:has(.view-creer-prepa) { max-width: 600px; }

@@ -18,6 +18,8 @@ import { renderSession } from './views/session.js';
 import { renderToday } from './views/today.js';
 import { renderTracking } from './views/tracking.js';
 import { renderPain } from './views/pain.js';
+import { renderPrepaWizard } from './views/prepa-wizard.js';
+import { needsPrepa } from './prepa.js';
 
 const routes = {
   jour: renderToday,
@@ -29,6 +31,7 @@ const routes = {
   reglages: renderSettings,
   connexion: renderLogin,
   confidentialite: renderPrivacy,
+  'creer-prepa': renderPrepaWizard,
 };
 const OPEN_ROUTES = ['connexion', 'confidentialite']; // reachable without being signed in
 const DEFAULT_ROUTE = 'jour';
@@ -37,7 +40,7 @@ const DEFAULT_ROUTE = 'jour';
 const TITLES = {
   jour: "Aujourd'hui", semaine: 'Semaine', seances: 'Séances', seance: 'Séance',
   suivi: 'Suivi', douleurs: 'Douleurs', reglages: 'Réglages',
-  connexion: 'Connexion', confidentialite: 'Confidentialité',
+  connexion: 'Connexion', confidentialite: 'Confidentialité', 'creer-prepa': 'Ma prépa',
 };
 
 const main = document.getElementById('view');
@@ -60,6 +63,8 @@ async function finishAuthLink() {
   else location.hash = target;
 }
 
+let lastHash = null;
+
 export function route() {
   if (AUTH_LINK.test(location.hash)) { finishAuthLink(); return; }
   const { name, arg, query } = parseHash();
@@ -67,18 +72,30 @@ export function route() {
     location.hash = '#/connexion'; // the hashchange event calls route() again
     return;
   }
+  // A new account (or a new device without data) starts by creating its prépa.
+  if (!OPEN_ROUTES.includes(name) && name !== 'creer-prepa' && needsPrepa(store.get())) {
+    location.hash = '#/creer-prepa';
+    return;
+  }
+  if (name === 'creer-prepa' && !query.has('refaire') && !needsPrepa(store.get())) {
+    location.hash = '#/jour'; // the data arrived from the other device meanwhile
+    return;
+  }
   const render = routes[name] || routes[DEFAULT_ROUTE];
   // Cheap; also covers settings that just came from the other device.
   setLang(store.get().settings.language);
   applyTheme(store.get().settings.theme);
   translateShell();
-  document.body.classList.toggle('is-login', name === 'connexion');
+  document.body.classList.toggle('is-login', name === 'connexion' || name === 'creer-prepa');
   if (cleanup) cleanup();
   // A fresh container each time, so old event listeners disappear with it.
   const el = document.createElement('div');
   el.className = `view view-${name}`;
   main.replaceChildren(el);
   cleanup = render(el, { arg, query, refresh: route }) || null;
+  // A new page starts at the top; a refresh of the same page (a box ticked) keeps its place.
+  if (location.hash !== lastHash) window.scrollTo(0, 0);
+  lastHash = location.hash;
 
   document.getElementById('page-title').textContent = el.dataset.title || t(TITLES[name] || TITLES[DEFAULT_ROUTE]);
   document.querySelectorAll('[data-route]').forEach((a) => {

@@ -11,6 +11,7 @@ import { parseICS } from '../work-ics.js';
 import { renderSyncSection } from './sync-settings.js';
 import { MODES, BACKGROUNDS, DEFAULT_THEME, applyTheme } from '../theme.js';
 import { t, tn, setLang, getLang, LANGS } from '../i18n.js';
+import { SPORTS } from '../prepa.js';
 
 /** Replaces the saved work shifts with those of an .ics file. Returns true if it worked. */
 function importShifts(text) {
@@ -176,6 +177,13 @@ function themeSummary(data) {
   return `${t(theme.mode === 'clair' ? 'Clair' : 'Sombre')}, ${t(palette?.label || '')}`;
 }
 
+function prepaSummary(data) {
+  const prepa = data.settings.prepa;
+  if (!prepa || prepa.skipped) return t('Créer ta prépa à partir de ton sport et de ton emploi du temps');
+  const sport = prepa.sport === 'collectif' && prepa.sportName ? prepa.sportName : t(SPORTS.find(([id]) => id === prepa.sport)?.[1] || '');
+  return t('{sport}, recommencer avec de nouvelles réponses', { sport });
+}
+
 // id, title, summary of the current value (shown under the title in the list), page.
 const PAGES = [
   { id: 'compte', title: 'Compte', group: 'app',
@@ -183,10 +191,12 @@ const PAGES = [
     hidden: () => !sync.status().available },
   { id: 'apparence', title: 'Apparence', group: 'app', summary: themeSummary, page: themePage },
   { id: 'langue', title: 'Langue', group: 'app', summary: () => LANGS.find(([code]) => code === getLang())[1], page: languagePage },
+  { id: 'prepa', title: 'Ma prépa', group: 'programme', link: '#/creer-prepa?refaire=1', summary: prepaSummary },
   { id: 'profil', title: 'Profil', group: 'programme', summary: (d) => t('{n} cm, postes : {positions}', { n: d.settings.profile.heightCm, positions: d.settings.profile.positions }) },
   { id: 'eau', title: 'Eau', group: 'programme', summary: (d) => t('Objectif {n} ml par jour', { n: d.settings.water.baseMl }) },
   { id: 'sommeil', title: 'Sommeil', group: 'programme', summary: (d) => t('Réveil {time}', { time: fmtTime(d.settings.sleep.wake) }) },
-  { id: 'foot', title: 'Horaires de foot', group: 'programme', summary: () => t('Entraînements et matchs'), page: footballPage },
+  { id: 'foot', title: 'Horaires du club', group: 'programme', summary: () => t('Entraînements et matchs'), page: footballPage,
+    hidden: () => !Object.keys(store.get().settings.football || {}).length },
   { id: 'organisation', title: 'Organisation', group: 'programme', summary: () => t('Trajet, week-end, stage') },
   { id: 'travail', title: 'Planning de travail', group: 'programme', page: workPage,
     summary: (d) => (d.work?.shifts?.length ? tn(d.work.shifts.length, '{n} créneau importé', '{n} créneaux importés') : t('Aucun planning importé')) },
@@ -201,7 +211,7 @@ function menu(data) {
     <h2 class="settings-heading">${t(title)}</h2>
     <ul class="settings-list">
       ${PAGES.filter((p) => p.group === group && !p.hidden?.()).map((p) => `
-        <li><a class="settings-row" href="#/reglages/${p.id}">
+        <li><a class="settings-row" href="${p.link || `#/reglages/${p.id}`}">
           <span class="settings-row-text"><strong>${t(p.title)}</strong><span class="muted">${esc(p.summary(data))}</span></span>
           <svg class="icon"><use href="#i-next"/></svg></a></li>`).join('')}
       ${group === 'donnees' ? `
@@ -219,6 +229,7 @@ export function renderSettings(el, { arg, refresh }) {
     el.innerHTML = menu(data);
     return null;
   }
+  if (page.link) { location.hash = page.link; return null; }
 
   el.dataset.title = t(page.title); // shown in the top bar instead of "Réglages"
   el.innerHTML = `

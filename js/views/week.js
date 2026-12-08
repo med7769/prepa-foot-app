@@ -1,8 +1,8 @@
 // "Semaine" view: the 7 days, the week switches and the tasks to tick.
 
 import * as store from '../storage.js';
-import { planWeek, weekToggles, progressOf } from '../planner.js';
-import { addDays, mondayOf, todayISO, fmtDate, fmtTime } from '../dates.js';
+import { planWeek, weekToggles, progressOf, switchesOf } from '../planner.js';
+import { addDays, mondayOf, todayISO, fmtDate, fmtTime, DAY_NAMES } from '../dates.js';
 import { esc, taskRow, bindTaskActions, downloadFile } from '../ui.js';
 import { buildWeekICS } from '../ics.js';
 import { t, tn } from '../i18n.js';
@@ -27,6 +27,9 @@ function timeInput(slot, value) {
 
 function dayBlock(day, weekStart, isToday, isOpen) {
   const info = [];
+  for (const b of day.busy) {
+    info.push(t(b.kind === 'travail' ? 'Travail {from} à {to}' : 'Cours {from} à {to}', { from: fmtTime(b.start), to: fmtTime(b.end) }));
+  }
   for (const s of day.shifts) info.push(t('Taff {from} à {to}', { from: fmtTime(s.start), to: fmtTime(s.end) }));
   if (day.transport) info.push(t('Retour {time}', { time: fmtTime(day.transport.home) }));
   info.push(t('Coucher {time}', { time: fmtTime(day.bedtime) }));
@@ -40,9 +43,12 @@ function dayBlock(day, weekStart, isToday, isOpen) {
 
   const real = day.tasks.filter((task) => task.type !== 'rest');
   const done = real.filter((task) => task.status === 'done').length;
-  const sport = day.tasks.find((task) => ['football', 'match'].includes(task.type));
-  const title = sport ? (sport.time ? t('{label} à {time}', { label: sport.label, time: fmtTime(sport.time) }) : sport.label)
-    : t(real.length ? 'Jour sans foot' : DAY_TYPE_LABELS[day.dayType]);
+  // Title: the club slot, else the session of the day, else the first task with a time.
+  const sport = day.tasks.find((task) => ['football', 'match'].includes(task.type)) || day.session
+    || real.find((task) => task.time && task.status !== 'skipped');
+  const hasClub = Object.keys(store.get().settings.football || {}).length > 0;
+  const title = sport ? (sport.time ? t('{label} à {time}', { label: t(sport.label), time: fmtTime(sport.time) }) : t(sport.label))
+    : t(real.length && hasClub ? 'Jour sans foot' : DAY_TYPE_LABELS[day.dayType]);
 
   // A row like a team-app event: date block, title, one line of details.
   // Tapping it opens the day (tasks, transport, Taff switch). Today is open by default.
@@ -81,7 +87,8 @@ export function renderWeek(el, { query, refresh }) {
   const toggles = weekToggles(weekStart, data);
   const progress = progressOf(days);
   const times = data.weeks[weekStart]?.times || {};
-  const football = data.settings.football;
+  const football = data.settings.football || {};
+  const switches = switchesOf(data.settings);
 
   el.innerHTML = `
     <div class="week-nav">
@@ -96,14 +103,12 @@ export function renderWeek(el, { query, refresh }) {
     ${weekStart !== mondayOf(today) ? `<a class="btn small ghost back-today" href="#/semaine">${t('Revenir à cette semaine')}</a>` : ''}
     ${toggles.stage ? `<p class="banner">${t('Semaine de stage : le foot sera rare. Une séance sautée ne compte pas contre toi.')}</p>` : ''}
 
-    <details class="switches" data-day="switches" ${openDays.switches ? 'open' : ''}>
+    ${switches.length ? `<details class="switches" data-day="switches" ${openDays.switches ? 'open' : ''}>
       <summary>${t('Matchs et entraînements de la semaine')}</summary>
-      ${switchRow('u20Match', 'Match U20 samedi', toggles.u20Match)}
-      ${toggles.u20Match ? timeInput('match-u20', times['match-u20'] || football['match-u20']?.start) : ''}
-      ${switchRow('seniorsMatch', 'Convoqué en seniors dimanche', toggles.seniorsMatch)}
-      ${toggles.seniorsMatch ? timeInput('match-seniors', times['match-seniors'] || football['match-seniors']?.start) : ''}
-      ${switchRow('tuesdayTraining', 'Entraînement mardi', toggles.tuesdayTraining)}
-    </details>
+      ${switches.map((s) => `
+        ${switchRow(s.id, s.day ? `${t(s.label)}, ${t(DAY_NAMES[s.day]).toLowerCase()}` : s.label, toggles[s.id])}
+        ${s.slot && toggles[s.id] ? timeInput(s.slot, times[s.slot] || football[s.slot]?.start) : ''}`).join('')}
+    </details>` : ''}
 
     <ol class="days">
       ${days.map((d) => dayBlock(d, weekStart, d.date === today, openDays[d.date] ?? d.date === today)).join('')}

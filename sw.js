@@ -3,7 +3,7 @@
 // then fetch the new version in the background for the next launch.
 // When you add a file to the app, add it to FILES and bump VERSION.
 
-const VERSION = 'v12';
+const VERSION = 'v13';
 const CACHE = `prepa-foot-${VERSION}`;
 const FILES = [
   './',
@@ -41,6 +41,9 @@ const FILES = [
   'js/theme-boot.js',
   'js/i18n.js',
   'js/lang-en.js',
+  'js/prepa.js',
+  'js/programmes.js',
+  'js/views/prepa-wizard.js',
 ];
 
 self.addEventListener('install', (event) => {

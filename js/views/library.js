@@ -26,7 +26,9 @@ export function renderLibrary(el) {
 
   el.innerHTML = `
 
-    <p class="muted">${t('Sans salle ni poids : un tapis, un élastique, le jardin ou le parc. Repos indiqué entre chaque série.')}</p>
+    <p class="muted">${groups.includes('Salle')
+    ? t('Les séances de salle et celles à faire chez toi ou dehors. Repos indiqué entre chaque série.')
+    : t('Sans salle ni poids : un tapis, un élastique, le jardin ou le parc. Repos indiqué entre chaque série.')}</p>
     ${groups.map((group) => `
       <section>
         <h2>${esc(t(group))}</h2>

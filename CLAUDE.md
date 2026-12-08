@@ -61,6 +61,14 @@
 - `js/views/login.js` (#/connexion : connexion, premier mot de passe, mot de passe oublié),
   `js/views/privacy.js` (#/confidentialite). Sans session ni choix « sans compte », toute route mène
   à #/connexion. Un autre utilisateur qui se connecte sur l'appareil repart de données vides.
+- `js/prepa.js` : génère une prépa (réglages, semaine type, circuits) depuis les réponses du
+  questionnaire `js/views/prepa-wizard.js` (#/creer-prepa, brouillon dans `foot-app-prepa-draft`).
+  Règles pures et testées (`tests/prepa.test.js`) : séances hors jours de club, étalées, rien de lourd
+  la veille d'un match, coucher et eau selon âge et poids. Exercices de salle et de course :
+  `js/programmes.js`. Réponses gardées dans `settings.prepa` (`{skipped:true}` si reporté).
+  `needsPrepa()` ouvre le questionnaire pour des données jamais utilisées ; une prépa existante est gardée.
+  Interrupteurs de semaine : `settings.switches` (sinon ceux de la première version, `LEGACY_SWITCHES`).
+  Jours : `leaveLabel`, `busy = [{kind:'cours'|'travail', start, end}]`. Types de séance perso : `gym`, `run`.
 - `js/adapt.js` : le bilan du soir de la veille, la nuit et l'eau adaptent le jour suivant
   (journée allégée, coucher 30 min plus tôt, notes). `js/stats.js` : récap hebdo et séries.
 - `logs` : `sessions` (fatigue), `weights`, `cardio`, `pains`.
@@ -71,7 +79,7 @@
 
 ## Commandes
 - `npm start` : serveur local sur http://localhost:8080 (sans dépendance).
-- `npm test` : tests de `planner.js` et des règles de douleur avec `node --test`.
+- `npm test` : tests de `planner.js`, `prepa.js`, des règles de douleur et de la synchro avec `node --test`.
 - Déploiement : push sur `main` du dépôt public `prepa-foot-app` (remote `origin`), GitHub Pages
   sert la racine. Commits signés avec l'adresse noreply GitHub, jamais l'e-mail perso ou de l'école.
 

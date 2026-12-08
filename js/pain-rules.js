@@ -68,7 +68,7 @@ export function loadSummary(data, from, to) {
   return {
     trainings: statuses.filter((s) => s.type === 'football').length,
     matches: statuses.filter((s) => s.type === 'match').length,
-    homeSessions: statuses.filter((s) => ['strength', 'prevention', 'technique', 'recovery'].includes(s.type)).length,
+    homeSessions: statuses.filter((s) => ['strength', 'prevention', 'technique', 'recovery', 'gym', 'run'].includes(s.type)).length,
     cardio: inRange(data.logs.cardio, from, to).length,
     fatigue: average(sessions.map((s) => s.fatigue).filter(Boolean)),
   };

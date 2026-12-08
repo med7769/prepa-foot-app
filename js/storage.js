@@ -22,10 +22,15 @@ function fresh(defaults) {
   };
 }
 
+// Lists keyed by day or by slot: a prépa made with the questionnaire has its own,
+// so the example ones of defaults.json must not be mixed into them.
+const KEEP_AS_IS = ['days', 'football'];
+
 /** Adds settings keys that appeared in a newer version of defaults.json. */
 function fillMissing(target, source) {
   for (const [k, v] of Object.entries(source)) {
     if (!(k in target)) target[k] = clone(v);
+    else if (KEEP_AS_IS.includes(k)) continue;
     else if (v && typeof v === 'object' && !Array.isArray(v) && typeof target[k] === 'object') {
       fillMissing(target[k], v);
     }
