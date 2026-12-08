@@ -4,7 +4,7 @@
 
 create table if not exists public.vaults (
   user_id    uuid primary key default auth.uid() references auth.users (id) on delete cascade,
-  salt       text   not null,          -- random, for the key derivation (not secret)
+  salt       text   not null,          -- "v2:" + fingerprint of the key (not secret)
   iv         text   not null,          -- random, new at each upload (not secret)
   data       text   not null,          -- the encrypted app data
   iterations integer not null,         -- PBKDF2 rounds used for the key
@@ -31,3 +31,19 @@ create policy "delete own vault" on public.vaults
 -- Visitors who are not signed in get nothing at all.
 revoke all on public.vaults from anon;
 grant select, insert, update, delete on public.vaults to authenticated;
+
+-- Several accounts: size limit and self-service account deletion.
+alter table public.vaults drop constraint if exists vaults_data_size;
+alter table public.vaults add constraint vaults_data_size check (length(data) < 3000000);
+
+create or replace function public.delete_my_account()
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from auth.users where id = auth.uid();
+$$;
+
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

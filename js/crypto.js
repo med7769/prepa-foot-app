@@ -1,13 +1,13 @@
 // End-to-end encryption for the sync. The data is encrypted on the device,
-// with a key made from a passphrase that never leaves it: the server only
+// with a key made from the password, which never leaves it: the server only
 // ever stores unreadable bytes. Only the browser's built-in Web Crypto is used.
 //
-// - Key: PBKDF2-SHA256 (600 000 rounds, OWASP 2023) from the passphrase + a random salt.
+// - Key: PBKDF2-SHA256 (600 000 rounds, OWASP 2023) from the password, salted with the e-mail.
 // - Cipher: AES-256-GCM, a new random 12-byte IV for each encryption.
-//   GCM also detects any change to the bytes, and a wrong passphrase.
+//   GCM also detects any change to the bytes, and a wrong key.
 
 export const ITERATIONS = 600000;
-export const MIN_PASSPHRASE = 12;
+export const MIN_PASSWORD = 10;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -24,19 +24,33 @@ export function fromB64(b64) {
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
 
-export function randomBytes(n) {
+function randomBytes(n) {
   return crypto.getRandomValues(new Uint8Array(n));
 }
 
-/** Passphrase + salt -> AES key. Not extractable: no script can read the key bytes. */
-export async function deriveKey(passphrase, salt, iterations = ITERATIONS) {
-  const base = await crypto.subtle.importKey(
-    'raw', encoder.encode(passphrase.normalize('NFC')), 'PBKDF2', false, ['deriveKey'],
-  );
-  return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
-    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'],
-  );
+const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * One password for everything (same idea as password managers):
+ * PBKDF2(password, salt = e-mail) gives 64 bytes, split in two.
+ * - First half -> `authSecret`, sent to Supabase as the account password.
+ *   Supabase never receives the real password, so it cannot rebuild the key.
+ * - Second half -> the AES key that encrypts the data. Never leaves the device.
+ * `keyId` is a short fingerprint of the key: it tells if the online copy was
+ * encrypted with this key, without revealing anything about it.
+ */
+export async function deriveAccount(email, password, iterations = ITERATIONS) {
+  const salt = encoder.encode(`prepa-foot|${email.trim().toLowerCase()}`);
+  const base = await crypto.subtle.importKey('raw', encoder.encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, base, 512));
+  const keyBytes = bits.slice(32);
+  // "Pf-" adds a capital letter and a symbol, in case the project requires them in passwords.
+  const authSecret = `Pf-${toHex(bits.subarray(0, 32))}`;
+  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  const keyId = toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', keyBytes))).slice(0, 16);
+  bits.fill(0);
+  keyBytes.fill(0);
+  return { authSecret, key, keyId };
 }
 
 export async function encryptJSON(value, key) {

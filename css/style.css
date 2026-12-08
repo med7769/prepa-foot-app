@@ -392,3 +392,21 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .recap .week-nav h2 { margin: 0; text-align: center; font-size: 1.05rem; }
 .recap-list { padding-left: 1.2em; margin: 10px 0; }
 .recap-list li { margin: 6px 0; }
+
+/* ---------- Sign-in page ---------- */
+
+body.is-login .tabbar, body.is-login .topbar { display: none; }
+body.is-login { padding-bottom: 0; }
+body.is-login main { max-width: 440px; margin: 0 auto; padding-top: calc(env(safe-area-inset-top) + 40px); }
+.view-connexion h1 { font-size: 2rem; margin-bottom: 8px; }
+.login-lead { font-size: 1.1rem; margin-bottom: 20px; }
+.view-connexion .btn.big { margin: 8px 0 4px; }
+.view-connexion .btn.ghost.wide { margin-top: 18px; }
+.small { font-size: 0.85rem; }
+.consent { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; margin: 14px 0; font-size: 0.95rem; }
+.consent input { width: 24px; height: 24px; min-height: 0; margin: 2px 0 0; accent-color: var(--accent); }
+.view-confidentialite ul { padding-left: 1.2em; }
+.view-confidentialite li { margin: 10px 0; }
+@media (min-width: 900px) {
+  body.is-login .shell { display: block; }
+}

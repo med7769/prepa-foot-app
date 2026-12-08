@@ -6,7 +6,9 @@ import { todayISO, mondayOf } from './dates.js';
 import { closePastDays } from './adapt.js';
 import { planWeek } from './planner.js';
 import { esc, toast } from './ui.js';
-import { startSync, setOnPulled } from './sync.js';
+import { initSync, startSync, setOnPulled, setOnLocked, handleAuthRedirect, needsSignIn, mustSignIn } from './sync.js';
+import { renderLogin } from './views/login.js';
+import { renderPrivacy } from './views/privacy.js';
 import { renderWeek } from './views/week.js';
 import { renderSettings } from './views/settings.js';
 import { renderLibrary } from './views/library.js';
@@ -23,13 +25,17 @@ const routes = {
   suivi: renderTracking,
   douleurs: renderPain,
   reglages: renderSettings,
+  connexion: renderLogin,
+  confidentialite: renderPrivacy,
 };
+const OPEN_ROUTES = ['connexion', 'confidentialite']; // reachable without being signed in
 const DEFAULT_ROUTE = 'jour';
 
 // Title shown in the top bar for each screen.
 const TITLES = {
   jour: "Aujourd'hui", semaine: 'Semaine', seances: 'Séances', seance: 'Séance',
   suivi: 'Suivi', douleurs: 'Douleurs', reglages: 'Réglages',
+  connexion: 'Connexion', confidentialite: 'Confidentialité',
 };
 
 const main = document.getElementById('view');
@@ -41,9 +47,26 @@ function parseHash() {
   return { name: name || DEFAULT_ROUTE, arg: arg && decodeURIComponent(arg), query: new URLSearchParams(queryString) };
 }
 
+const AUTH_LINK = /(^#|&)(access_token|error_description)=/;
+
+/** An invitation or "forgotten password" link: keep the session, then ask for a password. */
+async function finishAuthLink() {
+  const redirect = await handleAuthRedirect();
+  if (redirect?.error) alert(redirect.error);
+  const target = redirect?.needsNewPassword ? `#/connexion?etape=mot-de-passe&type=${redirect.type || ''}` : '#/connexion';
+  if (location.hash === target) route(); // same address: no hashchange event
+  else location.hash = target;
+}
+
 export function route() {
+  if (AUTH_LINK.test(location.hash)) { finishAuthLink(); return; }
   const { name, arg, query } = parseHash();
+  if (mustSignIn() && !OPEN_ROUTES.includes(name)) {
+    location.hash = '#/connexion'; // the hashchange event calls route() again
+    return;
+  }
   const render = routes[name] || routes[DEFAULT_ROUTE];
+  document.body.classList.toggle('is-login', name === 'connexion');
   if (cleanup) cleanup();
   // A fresh container each time, so old event listeners disappear with it.
   const el = document.createElement('div');
@@ -140,15 +163,21 @@ async function start() {
   window.addEventListener('hashchange', route);
   document.querySelector('[data-quick-add]').addEventListener('click', openQuickAdd);
   if (closePastDays(store.get(), todayISO())) store.save();
-  route();
-  watchDayChange();
 
-  // Encrypted sync (only if turned on in Réglages). When data comes from the
-  // other device, redraw the screen, except during a session (it would reset the timer).
+  // Accounts and encrypted sync. An invitation or "forgotten password" link
+  // brings the session in the address: handled first, then the sign-in page.
+  initSync(defaults.server);
+  if (AUTH_LINK.test(location.hash)) await finishAuthLink();
+  else if (await needsSignIn() && !OPEN_ROUTES.includes(parseHash().name)) location.hash = '#/connexion';
+  setOnLocked(() => { location.hash = '#/connexion'; });
+  // Data from the other device: redraw, except during a session (it would reset the timer).
   setOnPulled(() => {
     toast('Données mises à jour depuis ton autre appareil');
-    if (parseHash().name !== 'seance') route();
+    if (!['seance', ...OPEN_ROUTES].includes(parseHash().name)) route();
   });
+
+  route();
+  watchDayChange();
   startSync();
 
   // No offline cache on localhost, so local changes show up right away.

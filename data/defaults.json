@@ -1,5 +1,9 @@
 {
   "version": 1,
+  "server": {
+    "url": "https://rdypiwlfayigirqluywf.supabase.co",
+    "publishableKey": ""
+  },
   "settings": {
     "profile": {
       "birthYear": 2006,

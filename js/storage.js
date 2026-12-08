@@ -93,11 +93,15 @@ export function importJSON(text) {
   onChange?.();
 }
 
-export function reset(defaults) {
+/**
+ * Back to the example data. `asChange: false` is used when another person
+ * signs in on this device: the empty data must not be uploaded over theirs.
+ */
+export function reset(defaults = defaultsRef, { asChange = true } = {}) {
   data = fresh(defaults);
-  data.updatedAt = Date.now();
+  if (asChange) data.updatedAt = Date.now();
   save();
-  onChange?.();
+  if (asChange) onChange?.();
 }
 
 /** Asks the browser not to clear our data when storage gets low. */
